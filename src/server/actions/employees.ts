@@ -91,6 +91,16 @@ async function storedMykad(tx: Tx, employeeId: string): Promise<string | null> {
   if (!r) return null;
   try { return fieldCrypto.decrypt(r.nric_enc, REF.nric(employeeId)); } catch { return null; }
 }
+/**
+ * W3-002 QA-D-01: the SOCSO no. to store. Blank, or a value equal to the employee's MyKad (compared by blind index, so
+ * no MyKad is decrypted), is stored as NULL = "same as MyKad". The MyKad is never copied into the plaintext column.
+ */
+async function socsoToStore(tx: Tx, employeeId: string, socsoNo: string | null | undefined): Promise<string | null> {
+  if (!socsoNo) return null;
+  const r = (await sql<{ same: boolean }>`select p.nric_bidx = ${fieldCrypto.blindIndex(BIDX.nric, socsoNo)} as same
+      from app.employee_personal p where p.employee_id = ${employeeId}::uuid`.execute(tx)).rows[0];
+  return r?.same ? null : socsoNo;
+}
 async function duplicateByNric(tx: Tx, digits: string, exclude: string | null) {
   const bidx = fieldCrypto.blindIndex(BIDX.nric, digits);
   return (await sql<{ id: string; employee_no: string; full_name: string; status: EmploymentStatus }>`
@@ -195,7 +205,7 @@ export async function createEmployee(input: Input): Promise<ActionResult<CreateE
                   pay_zakat, zakat_monthly_amount, zakat_account_no, zakat_body_id, ptptn_monthly_amount, ptptn_start_date, ptptn_end_date)
                 values (${id}::uuid, ${s?.payPcb ?? true}, ${s?.incomeTaxNo ?? null}, ${s?.isTaxResident ?? true}, ${s?.lhdnBranchId ?? null}::uuid,
                   ${s?.payEpf ?? true}, ${s?.epfNo ?? null}, ${s?.epfRateType ?? 'statutory'}::app.epf_rate_type, ${s?.epfSpecificRate ?? null}::numeric,
-                  ${s?.epfExtraEmployeePct ?? null}::numeric, ${s?.paySocso ?? true}, ${s?.socsoNo ?? i.mykad},
+                  ${s?.epfExtraEmployeePct ?? null}::numeric, ${s?.paySocso ?? true}, ${await socsoToStore(tx, id, s?.socsoNo)},
                   ${s?.socsoCategory ?? def.socsoCategory}::app.socso_category, ${s?.socsoContributedBefore ?? null}, ${s?.payEis ?? def.payEis},
                   ${s?.payZakat ?? false}, ${s?.zakatMonthlyAmount ?? null}::numeric, ${s?.zakatAccountNo ?? null}, ${s?.zakatBodyId ?? null}::uuid,
                   ${s?.ptptnMonthlyAmount ?? null}::numeric, ${s?.ptptnStartDate ?? null}::date, ${s?.ptptnEndDate ?? null}::date)`.execute(tx);
@@ -482,7 +492,8 @@ export async function updateEmployment(input: Input): Promise<ActionResult> {
                   contractual_notice_value = ${d.contractualNoticeValue}, contractual_notice_unit = ${d.contractualNoticeUnit}::app.notice_unit
                 where employee_id = ${e.id}::uuid`.execute(tx);
       const top = hasRole(user, 'SA') && d.isTopOfOrg !== undefined ? sql`, is_top_of_org = ${d.isTopOfOrg}` : sql``;
-      await sql`update app.employee_hr_private set ph_state_override = ${d.phStateOverride}::app.my_state, cost_centre_id = ${d.costCentreId}::uuid,
+      // W3-002 M1 / D37a: the HR-private fields of one's own record are maintained by another Admin (RLS refuses as well)
+      if (!(await isOwn(tx, e.id))) await sql`update app.employee_hr_private set ph_state_override = ${d.phStateOverride}::app.my_state, cost_centre_id = ${d.costCentreId}::uuid,
                   offer_contract_ref = ${d.offerContractRef}, contract_signed_date = ${d.contractSignedDate}::date ${top}
                 where employee_id = ${e.id}::uuid`.execute(tx);
       const ids = [...new Set(d.employeeGroupIds)];
@@ -593,6 +604,7 @@ export async function updateSeparation(input: Input): Promise<ActionResult<{ sta
       const cur = (await sql<{ employee_id: string; version: number }>`select employee_id, version from app.employee_separations
           where id = ${d.separationId}::uuid for update`.execute(tx)).rows[0];
       if (!cur) return NOT_FOUND;
+      if (await isOwn(tx, cur.employee_id)) return fail('You cannot change your own separation.');   // W3-002 M1 (details are HR-only)
       if (cur.version !== d.version) return fail('This separation was updated by someone else — refresh and try again.');
       const pv = await separationPreview(tx, cur.employee_id, d.noticeDate, d.lastWorkingDay);
       await sql`update app.employee_separations set notice_date = ${d.noticeDate}::date, separation_type = ${d.separationType}::app.separation_type,
@@ -665,7 +677,7 @@ export async function saveStatutory(input: Input): Promise<ActionResult<{ warnin
           where p.employee_id = ${d.employeeId}::uuid`.execute(tx)).rows[0];
       if (!p) return NOT_FOUND;
       const def = statutoryDefaults(p.date_of_birth, p.join_date);
-      const socsoNo = s.socsoNo ?? (await storedMykad(tx, d.employeeId));
+      const socsoNo = await socsoToStore(tx, d.employeeId, s.socsoNo);
       await sql`update app.employee_statutory_profiles set pay_pcb = ${s.payPcb}, income_tax_no = ${s.incomeTaxNo}, is_tax_resident = ${s.isTaxResident},
                   lhdn_branch_id = ${s.lhdnBranchId}::uuid, pay_epf = ${s.payEpf}, epf_no = ${s.epfNo}, epf_rate_type = ${s.epfRateType}::app.epf_rate_type,
                   epf_specific_rate = ${s.epfRateType === 'specific' ? s.epfSpecificRate : null}::numeric, epf_extra_employee_pct = ${s.epfExtraEmployeePct}::numeric,
@@ -816,6 +828,7 @@ export async function updateDocument(input: Input): Promise<ActionResult<{ id: s
     withUserTx(ctx, async (tx) => {
       const cur = (await sql<{ employee_id: string; version: number }>`select employee_id, version from app.employee_documents where id = ${d.id}::uuid for update`.execute(tx)).rows[0];
       if (!cur) return NOT_FOUND;
+      if (await isOwn(tx, cur.employee_id)) return fail(OWN_HR);                  // W3-002 M1 / D37a
       if (cur.version !== d.version) return fail('This document was updated by someone else — refresh and try again.');
       if (d.replaceFileId) {
         const r = await sql<{ id: string }>`insert into app.employee_documents (employee_id, category, title, file_id, document_date, expiry_date,
@@ -834,6 +847,9 @@ export async function updateDocument(input: Input): Promise<ActionResult<{ id: s
 export async function setDocumentActive(input: Input): Promise<ActionResult> {
   return runAction(ADMIN, setDocumentActiveSchema, input, async (d, { ctx }) =>
     withUserTx(ctx, async (tx) => {
+      const cur = (await sql<{ employee_id: string }>`select employee_id from app.employee_documents where id = ${d.id}::uuid`.execute(tx)).rows[0];
+      if (!cur) return NOT_FOUND;
+      if (await isOwn(tx, cur.employee_id)) return fail(OWN_HR);                  // W3-002 M1 / D37a
       const r = await sql`update app.employee_documents set is_active = ${d.isActive} where id = ${d.id}::uuid`.execute(tx);
       return Number(r.numAffectedRows ?? 0) ? {} : NOT_FOUND;
     }));
@@ -871,9 +887,12 @@ export async function exportEmployeeDocumentsCsv(params: Input): Promise<ActionR
 // ===========================================================================
 // E16 HR notes, L2 prior employment
 // ===========================================================================
+const OWN_HR = 'HR notes and HR documents about yourself are handled by another Admin.';
+
 export async function createHrNote(input: Input): Promise<ActionResult<{ id: string }>> {
   return runAction(ADMIN, createHrNoteSchema, input, async (d, { ctx }) =>
     withUserTx(ctx, async (tx) => {
+      if (await isOwn(tx, d.employeeId)) return fail(OWN_HR);                    // W3-002 M1 / D37a (RLS refuses too)
       const r = await sql<{ id: string }>`insert into app.hr_notes (employee_id, note_date, body) values (${d.employeeId}::uuid, ${d.noteDate}::date, ${d.body}) returning id`.execute(tx);
       return { id: r.rows[0]!.id };
     }));
@@ -882,6 +901,9 @@ export async function createHrNote(input: Input): Promise<ActionResult<{ id: str
 export async function updateHrNote(input: Input): Promise<ActionResult> {
   return runAction(ADMIN, updateHrNoteSchema, input, async (d, { ctx }) =>
     withUserTx(ctx, async (tx) => {
+      const own = (await sql<{ employee_id: string }>`select employee_id from app.hr_notes where id = ${d.id}::uuid`.execute(tx)).rows[0];
+      if (!own) return NOT_FOUND;
+      if (await isOwn(tx, own.employee_id)) return fail(OWN_HR);                  // W3-002 M1 / D37a
       const r = await sql`update app.hr_notes set note_date = ${d.noteDate}::date, body = ${d.body} where id = ${d.id}::uuid and version = ${d.version}`.execute(tx);
       return Number(r.numAffectedRows ?? 0) ? {} : fail('This note was changed by someone else — refresh and try again.');
     }));
@@ -1231,7 +1253,7 @@ export async function recordProbationRecommendation(input: Input): Promise<Actio
   return runAction(TEAM, probationRecommendationSchema, input, async (d, { ctx }) =>
     withUserTx(ctx, async (tx) => {
       const ok = (await sql<{ ok: boolean }>`select app.is_manager_of(${d.employeeId}::uuid) or app.is_admin() as ok`.execute(tx)).rows[0]?.ok;
-      if (!ok) return NOT_FOUND;
+      if (!ok || (await isOwn(tx, d.employeeId))) return NOT_FOUND;                // W3-002 M1: never about oneself
       const r = await sql<{ id: string }>`insert into app.probation_recommendations (employee_id, recommendation, suggested_extension_months, remarks, recommended_by)
           values (${d.employeeId}::uuid, ${d.recommendation}, ${d.recommendation === 'extend' ? d.suggestedExtensionMonths : null}, ${d.remarks},
             app.current_app_user_id()) returning id`.execute(tx);

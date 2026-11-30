@@ -163,7 +163,8 @@ do $$ declare s uuid := (select auth_id from fx where n = 'adm'); sa_app uuid :=
 begin
   perform pg_temp.login(s, 'aal2');
   a := app.is_admin(); me := app.current_app_user_id();
-  select count(*) into c_users from app.app_users;
+  -- W3-002 QA-T-01: count fixture users only (pret-dev also holds real and QA users, which the ADM may legitimately see)
+  select count(*) into c_users from app.app_users where login_email::text like 'pret-test-%@example.invalid';
   select count(*) into c_roles from app.user_roles;
   select count(*) into c_sec from app.security_settings;
   update app.security_settings set lockout_threshold = 3; get diagnostics c_sec_upd = row_count;
@@ -180,7 +181,7 @@ begin
   reset role;
   perform pg_temp.r('E1 ADM at aal2: is_admin() true', a, a::text);
   -- own row + employee users without privileged roles (mgr, emp1, emp2, dis, inv) = 6; never SA/ext rows
-  perform pg_temp.r('E2 ADM sees employee users without privileged roles (+ own)', c_users = 6, c_users::text);
+  perform pg_temp.r('E2 ADM sees fixture employee users without privileged roles (+ own)', c_users = 6, c_users::text);
   perform pg_temp.r('E3 ADM sees only own user_roles', c_roles = 1, c_roles::text);
   perform pg_temp.r('E4 ADM reads security_settings', c_sec = 1, c_sec::text);
   perform pg_temp.r('E5 ADM cannot change control settings (SA only)', c_sec_upd = 0, c_sec_upd::text);

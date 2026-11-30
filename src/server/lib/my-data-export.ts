@@ -7,6 +7,7 @@
 //   my-data-summary.pdf  — human-readable summary (the same data, key fields)
 //   README.txt           — what the file is, when it was made, how to read it
 import { formatDate, formatDateTime } from '../../lib/format/date';
+import { formatMoney } from '../../lib/format/money';
 import type { Column, Layout } from './claims-outputs';
 
 /** Plain JSON object (DB rows as returned by to_jsonb, decrypted identifiers added by the gatherer). */
@@ -155,9 +156,9 @@ export function buildMyDataSummary(d: MyDataDocument): MyDataSummary {
     ['Working pattern', str(e.working_pattern)],
     ['Income tax no.', str(st?.income_tax_no)],
     ['EPF no.', str(st?.epf_no)],
-    ['SOCSO no.', str(st?.socso_no)],
-    ['Zakat', st?.pay_zakat ? `RM ${str(st.zakat_monthly_amount)} / month` : 'No'],
-    ['PTPTN', st?.ptptn_monthly_amount ? `RM ${str(st.ptptn_monthly_amount)} / month` : 'No'],
+    ['SOCSO no.', st?.socso_no ? str(st.socso_no) : st ? 'Same as MyKad' : ''],          // W3-002 QA-D-01: blank = same as MyKad
+    ['Zakat', st?.pay_zakat ? `${formatMoney(str(st.zakat_monthly_amount), { plain: true }) || '—'} / month` : 'No'],
+    ['PTPTN', st?.ptptn_monthly_amount ? `${formatMoney(str(st.ptptn_monthly_amount), { plain: true })} / month` : 'No'],
   ].filter(([, v]) => v !== '') as [string, string][];
 
   const lines: R[] = d.claims.flatMap((c) => (Array.isArray(c.lines) ? (c.lines as R[]).map((l) => ({ ...l, claim_no: c.claim_no })) : []));

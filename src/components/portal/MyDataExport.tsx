@@ -26,6 +26,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import LockIcon from '@mui/icons-material/Lock';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
+import { formatDateTime } from '@/lib/format';
 import {
   DATA_EXPORT_STATUS_LABELS,
   DATA_EXPORT_STATUS_TONE,
@@ -125,7 +126,7 @@ export default function MyDataExport({ initial }: { initial: MyDataExportPage })
             onClick={() => download(r)}
             loading={downloading === r.id}
             loadingPosition="start"
-            aria-label={`Download the data file requested at ${new Date(r.requestedAt).toLocaleString('en-GB')}`}
+            aria-label={`Download the data file requested at ${formatDateTime(r.requestedAt)}`}
           >
             Download
           </Button>

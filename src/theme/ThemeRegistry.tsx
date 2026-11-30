@@ -13,9 +13,9 @@ import theme from './theme';
  * Root providers: Emotion cache for the App Router (SSR-safe), PRET theme, baseline,
  * and date pickers fixed to DD/MM/YYYY (components.md §4).
  */
-export default function ThemeRegistry({ children }: { children: React.ReactNode }) {
+export default function ThemeRegistry({ children, nonce }: { children: React.ReactNode; nonce?: string }) {
   return (
-    <AppRouterCacheProvider options={{ key: 'mui' }}>
+    <AppRouterCacheProvider options={{ key: 'mui', nonce }}>
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <LocalizationProvider

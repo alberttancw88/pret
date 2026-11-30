@@ -1,18 +1,21 @@
-// Runs a supabase/tests/*.sql file against the database in DATABASE_URL over VERIFIED TLS and
-// prints its result rows (test, pass, detail). The SQL files roll themselves back.
+// Runs a supabase/tests/*.sql file against the database over VERIFIED TLS and prints its result rows (test, pass, detail).
+// The SQL files roll themselves back.
 //   DATABASE_CA_CERT_FILE=/path/to/supabase-root-ca.pem node --env-file=.env.local supabase/tests/run.cjs supabase/tests/foundation_role_matrix.sql
-// Never prints the connection string.
+// The suites need the ADMIN login (postgres: they create fixtures and impersonate users with SET ROLE). W3-002 H2: once
+// DATABASE_URL is the restricted pret_app login, put the admin connection string in DATABASE_ADMIN_URL (dev .env.local
+// only — never in Vercel). Falls back to DATABASE_URL. Never prints the connection string.
 const fs = require('node:fs');
 const path = require('node:path');
 const { Client } = require(path.join(process.cwd(), 'node_modules/pg'));
 
 (async () => {
   const file = process.argv[2];
-  if (!file || !process.env.DATABASE_URL || !process.env.DATABASE_CA_CERT_FILE) {
-    console.error('usage: DATABASE_URL=… DATABASE_CA_CERT_FILE=… node supabase/tests/run.cjs <file.sql>');
+  const dbUrl = process.env.DATABASE_ADMIN_URL || process.env.DATABASE_URL;
+  if (!file || !dbUrl || !process.env.DATABASE_CA_CERT_FILE) {
+    console.error('usage: DATABASE_ADMIN_URL (or DATABASE_URL)=… DATABASE_CA_CERT_FILE=… node supabase/tests/run.cjs <file.sql>');
     process.exit(2);
   }
-  const url = new URL(process.env.DATABASE_URL);
+  const url = new URL(dbUrl);
   url.searchParams.delete('sslmode');
   const client = new Client({
     connectionString: url.toString(),

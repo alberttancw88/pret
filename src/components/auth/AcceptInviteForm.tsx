@@ -20,6 +20,8 @@ import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined
 import { acceptInvite } from '@/server/actions/auth';
 import PasswordPolicy, { passwordMeetsPolicy } from './PasswordPolicy';
 import { fieldError } from './types';
+import Turnstile, { turnstileEnabled, type TurnstileHandle } from './Turnstile';
+import { CAPTCHA_ERROR } from '@/server/contracts/auth';
 
 export default function AcceptInviteForm({ token }: { token: string | null }) {
   const router = useRouter();
@@ -31,6 +33,8 @@ export default function AcceptInviteForm({ token }: { token: string | null }) {
   const [formError, setFormError] = React.useState<string | null>(null);
   const [pending, startTransition] = React.useTransition();
   const policyId = React.useId();
+  const captchaRef = React.useRef<TurnstileHandle>(null);
+  const [captchaToken, setCaptchaToken] = React.useState<string | null>(null);
 
   if (linkInvalid) {
     return (
@@ -59,12 +63,18 @@ export default function AcceptInviteForm({ token }: { token: string | null }) {
     else if (confirm !== password) e.confirm = "Passwords don't match.";
     setErrors(e);
     if (Object.keys(e).length) return;
+    if (turnstileEnabled && !captchaToken) return setFormError(CAPTCHA_ERROR);
 
     startTransition(async () => {
-      const res = await acceptInvite({ token: token ?? '', password });
+      const res = await acceptInvite({ token: token ?? '', password, ...(captchaToken ? { captchaToken } : {}) });
+      captchaRef.current?.reset(); // tokens are single-use
       if (res.ok) {
         router.replace('/');
         router.refresh();
+        return;
+      }
+      if ('code' in res && res.code === 'captcha') {
+        setFormError(CAPTCHA_ERROR);
         return;
       }
       const pw = fieldError(res, 'password');
@@ -122,6 +132,7 @@ export default function AcceptInviteForm({ token }: { token: string | null }) {
           disabled={pending}
           size="medium"
         />
+        <Turnstile ref={captchaRef} action="accept_invite" onToken={setCaptchaToken} />
         {formError && (
           <Alert severity="error" variant="outlined" role="alert">
             {formError}

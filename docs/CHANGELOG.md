@@ -9,6 +9,32 @@ Convention: `PATCH` bumps per commit · `MINOR` bump at each wave/gate milestone
 
 ## [Unreleased]
 
+## [0.2.15] — 2026-11-30 — W3-001 GATE 3 review + W3-002 fix round
+### Added
+- GATE 3 review pack (`docs/gate-3-review.md`), QA test plan, click-through checklist and sign-off
+  (`docs/qa/`), security review (`docs/security/`); new static access/format tests, catalog suite
+  and anon-API probe; W3-002 role-matrix suite (53).
+- Restricted database logins `pret_app` (cannot bypass RLS) and `pret_jobs`; app runs on them
+  (`DATABASE_URL`, `JOBS_DATABASE_URL`; admin URL only for local tests).
+- Optional Cloudflare Turnstile CAPTCHA on sign-in, forgot-password and accept-invite (off until
+  configured); security headers incl. per-request nonce CSP, frame-ancestors none, nosniff,
+  Referrer-Policy, Permissions-Policy; `x-powered-by` removed.
+- Nightly audit seal, retention clean-up and weekly audit purge; history back-sealed.
+### Fixed
+- QA-D-01: MyKad no longer copied into the plaintext SOCSO field (blank = same as MyKad); 1 row
+  backfilled; DB check prevents recurrence; audit redacts MyKad-shaped values.
+- H1: locked accounts are signed out on every request and in RLS.
+- M1/D37a: an Admin cannot see or change HR notes, HR-private fields or HR documents about
+  themselves; D37b: access-log rows Super Admin only.
+- L1/L2: access-log writes through a checked writer; helper functions check the caller.
+- QA-D-02 dead nav links hidden; QA-D-04 export date in Malaysia time; QA-D-05 report summary money
+  format; QA-T-01 fixture-only count; `npm audit` 0 vulnerabilities (overrides for postcss, uuid).
+- Decision D37. Tests: 734 SQL, unit 164/164.
+### Known gaps
+- GATE 3 still open: full browser click-through (incl. Super Admin steps) pending; one pre-fix
+  audit row on pret-dev contains a plaintext MyKad (kept to preserve the seal; pret-dev never
+  becomes production).
+
 ## [0.2.14] — 2026-11-26 — W2-007 Reports & notifications built
 ### Added
 - Live admin dashboard (placeholder data removed), manager dashboard on Home, Employees-list KPI

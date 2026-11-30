@@ -21,9 +21,13 @@ export interface AccessEvent {
   exportFileId?: string | null;
 }
 
-/** Write one access-log row inside the caller's withUserTx transaction (before revealing data). */
+/**
+ * Write one access-log row inside the caller's withUserTx transaction (before revealing data).
+ * W3-002 L1: through audit.log_access — the session-facing writer that refuses rows a non-Admin could not have caused
+ * (other people's records outside their team, reveals of someone else's value); audit.write_access is database-only.
+ */
 export async function writeAccess(tx: Tx, e: AccessEvent): Promise<void> {
-  await sql`select audit.write_access(
+  await sql`select audit.log_access(
       ${e.action}::app.audit_action, ${e.entityType}, ${e.entityId ?? null}::uuid,
       ${e.employeeIds ?? []}::uuid[], ${e.fields ?? []}::text[], ${e.categories ?? []}::app.data_category[],
       ${e.reason ?? null}, ${e.entityRef ?? null}, ${e.recordCount ?? null}::int,

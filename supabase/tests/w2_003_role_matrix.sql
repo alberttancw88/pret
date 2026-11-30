@@ -305,7 +305,7 @@ begin
   e_dup := pg_temp.err(format('update app.employee_personal set nric_bidx = (select nric_bidx from app.employee_personal where employee_id = %L) where employee_id = %L', e1, e2));
   reset role;
   perform pg_temp.r('E1 ADM (aal2) sees every employee', c_emp = 6, c_emp::text);
-  perform pg_temp.r('E2 ADM reads T3 HR-private rows', c_t3 = 6, c_t3::text);
+  perform pg_temp.r('E2 ADM reads T3 HR-private rows of the other fixture employees (not own: W3-002 M1 / D37a)', c_t3 = 5, c_t3::text);
   perform pg_temp.r('E3 ADM adds a spouse for another employee', c_sp = 1, c_sp::text);
   perform pg_temp.r('E4 ADM cannot add family rows to own record (P-HR-NOT-OWN)', e_sp_self like '%row-level security%' or e_sp_self like '%PRET-SELF-002%', e_sp_self);
   perform pg_temp.r('E5 ADM cannot edit own legal name (US-EMP-027)', e_name_self like '%PRET-SELF-002%', e_name_self);

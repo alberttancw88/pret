@@ -96,7 +96,8 @@ export default function EmployeeProfileView({ ctx, data }: { ctx: ProfileCtx; da
     { value: 'claims', label: 'Claims', count: profile.openItems.pendingClaims || null },
     { value: 'documents', label: 'Documents' },
     { value: 'change_requests', label: 'Change requests', count: profile.openItems.changeRequests || null },
-    { value: 'notes', label: 'Notes' },
+    // D37a: no HR notes tab on one's own record (another Admin / SA handles them).
+    ...(can.viewHrNotes ? [{ value: 'notes', label: 'Notes' }] : []),
     ...(can.viewActivity ? [{ value: 'activity', label: 'Activity log' }] : []),
   ];
   const [tab, setTab] = useTabParam(tabs, 'overview');
@@ -122,7 +123,8 @@ export default function EmployeeProfileView({ ctx, data }: { ctx: ProfileCtx; da
     { label: 'Apply leave on behalf', href: `/leave/apply-on-behalf?employee=${encodeURIComponent(profile.id)}`, show: !profile.isOwnRecord },
     { label: 'Submit claim on behalf', href: `/claims/new-on-behalf?employee=${encodeURIComponent(profile.id)}`, show: !profile.isOwnRecord },
     { label: 'Adjust leave balance', href: `${pathname}?tab=leave&action=adjust`, show: !profile.isOwnRecord },
-    { label: 'Add HR note', onClick: () => setDlg('note'), show: can.addNote },
+    // D37a: HR notes about oneself are handled by another Admin/SA (server enforces; UI follows).
+    { label: 'Add HR note', onClick: () => setDlg('note'), show: can.addNote && can.viewHrNotes },
   ];
   const editTargets: { label: string; tab: string; show: boolean }[] = [
     { label: 'Personal details', tab: 'personal', show: can.editPersonal },
@@ -161,14 +163,14 @@ export default function EmployeeProfileView({ ctx, data }: { ctx: ProfileCtx; da
         return data.claims ? <EmployeeClaimsTabView tab={data.claims.tab} employeeId={profile.id} currentYear={data.claims.currentYear} /> : null;
       case 'documents':
         return data.documents ? (
-          <DocumentsTab employeeId={profile.id} rows={data.documents.rows} total={data.documents.total} params={data.documents.params} canUpload={can.uploadDocument} own={profile.isOwnRecord} />
+          <DocumentsTab employeeId={profile.id} rows={data.documents.rows} total={data.documents.total} params={data.documents.params} canUpload={can.uploadDocument} canEdit={can.editDocuments} own={profile.isOwnRecord} />
         ) : null;
       case 'change_requests':
         return <ChangeRequestsTab rows={data.changeRequests?.rows ?? []} total={data.changeRequests?.total ?? 0} />;
       case 'notes':
-        return <NotesTab employeeId={profile.id} notes={data.notes ?? []} canAdd={can.addNote} />;
+        return <NotesTab employeeId={profile.id} notes={data.notes ?? []} canAdd={can.addNote} own={!can.viewHrNotes} />;
       case 'activity':
-        return data.activity ? <ActivityTab view={data.activity.view} rows={data.activity.rows} total={data.activity.total} params={data.activity.params} canExport={can.exportActivity} /> : null;
+        return data.activity ? <ActivityTab view={data.activity.view} rows={data.activity.rows} total={data.activity.total} params={data.activity.params} canExport={can.exportActivity} showAccessLog={can.viewAccessLog} /> : null;
       default:
         return <OverviewTab profile={profile} tabHref={tabHref} />;
     }

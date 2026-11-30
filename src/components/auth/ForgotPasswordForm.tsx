@@ -12,6 +12,8 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { requestPasswordReset } from '@/server/actions/auth';
 import { fieldError } from './types';
+import Turnstile, { turnstileEnabled, type TurnstileHandle } from './Turnstile';
+import { CAPTCHA_ERROR } from '@/server/contracts/auth';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RESET_LINK_HOURS = 1;
@@ -21,6 +23,9 @@ export default function ForgotPasswordForm() {
   const [error, setError] = React.useState<string | null>(null);
   const [sent, setSent] = React.useState(false);
   const [pending, startTransition] = React.useTransition();
+  const captchaRef = React.useRef<TurnstileHandle>(null);
+  const [captchaToken, setCaptchaToken] = React.useState<string | null>(null);
+  const [captchaError, setCaptchaError] = React.useState<string | null>(null);
 
   const onSubmit = (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -28,9 +33,16 @@ export default function ForgotPasswordForm() {
     if (!em) return setError('Enter your work email.');
     if (!EMAIL_RE.test(em)) return setError('Enter a valid email address.');
     setError(null);
+    setCaptchaError(null);
+    if (turnstileEnabled && !captchaToken) return setCaptchaError(CAPTCHA_ERROR);
     startTransition(async () => {
-      const res = await requestPasswordReset({ email: em.toLowerCase() });
+      const res = await requestPasswordReset({ email: em.toLowerCase(), ...(captchaToken ? { captchaToken } : {}) });
+      captchaRef.current?.reset(); // tokens are single-use
       // Only a field-format error is shown; any other outcome shows the same confirmation.
+      if (!res.ok && 'code' in res && res.code === 'captcha') {
+        setCaptchaError(CAPTCHA_ERROR);
+        return;
+      }
       const fe = fieldError(res, 'email');
       if (!res.ok && fe) {
         setError(fe);
@@ -74,6 +86,12 @@ export default function ForgotPasswordForm() {
             size="medium"
             autoFocus
           />
+          <Turnstile ref={captchaRef} action="forgot_password" onToken={setCaptchaToken} />
+          {captchaError && (
+            <Alert severity="error" variant="outlined" role="alert">
+              {captchaError}
+            </Alert>
+          )}
           <Button type="submit" variant="contained" fullWidth loading={pending} sx={{ minHeight: 48 }}>
             Send reset link
           </Button>

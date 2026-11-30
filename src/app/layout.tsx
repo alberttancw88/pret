@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { headers } from 'next/headers';
 import { jakarta } from '@/theme/fonts';
 import ThemeRegistry from '@/theme/ThemeRegistry';
 import ToastProvider from '@/components/ToastProvider';
@@ -23,11 +24,14 @@ export const viewport: Viewport = {
   themeColor: '#F7F4FF',
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+// Reading the request headers makes every route render per request, so Next.js can stamp the
+// CSP nonce (set by src/middleware.ts) on its scripts. Emotion gets the same nonce.
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
     <html lang="en-MY" className={jakarta.variable}>
       <body>
-        <ThemeRegistry>
+        <ThemeRegistry nonce={nonce}>
           <ToastProvider>{children}</ToastProvider>
         </ThemeRegistry>
       </body>

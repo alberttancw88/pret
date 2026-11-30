@@ -1,0 +1,107 @@
+# GATE 3 — QA sign-off, PRET Release 1.0
+
+**Work item:** W3-001 · **Reviewer:** QA / Test Engineer · **Date:** 29/11/2026 · **Build:** v0.2.14 on pret-dev (`uylqqcuozlunyyytghgi`)
+**Companions:** `test-plan.md` (traceability, gap register) · `click-through-checklist.md` (browser steps, pending)
+
+## 1. Verdict: SHIP WITH CONDITIONS (to pret-dev sign-off and continued build), NOT for production use
+
+The server side is in good shape: 658 of 659 SQL assertions and 150 of 150 runnable unit/static tests pass, RLS is enabled and forced on every table, the anon key reads nothing, and every Server Action and page carries a role guard. Leave and claims rules behave as specified in the database. But the browser layer has not been exercised at all (no QA browser), R1.0 Must-have migration screens are not built, three Should-have privacy screens are missing and linked from the nav, and one real data-protection defect exists. The conditions below must be met before this verdict can become a plain "ship".
+
+This verdict covers QA only. Security's sign-off is separate (`docs/security/gate-3-security-review.md`).
+
+## 2. Results
+
+| Check | Result |
+|---|---|
+| `npm test` | **153 tests: 150 pass, 0 fail, 3 todo** (the 3 todo are known defects QA-D-03/04/05) |
+| `npx tsc --noEmit` | clean (exit 0) |
+| `npx next build` | **passes**. First attempt crashed with `uncaughtException ETIMEDOUT` during "Collecting page data" while the database was busy; the second, with nothing else running, completed. Treat as environmental, but watch for it on Vercel |
+| SQL suite foundation | 85 pass, **1 fail** (E2, test brittleness, QA-T-01) |
+| SQL suites W2-002, W2-003, W2-004, W2-005, W2-006, W2-007 | 91, 90, 130, 116, 73, 73 pass, 0 fail |
+| New SQL catalog suite `w3_001_catalog_checks.sql` | 21 pass, **1 fail** (S19b, QA-D-01) |
+| New live anon-key probe `tests/live/w3-001-anon-api.mjs` | 19 pass, 0 fail (Data API returns 503, storage and Auth admin refused, sign-up refused) |
+| Browser click-through (EMP, MGR, ADM, SA at 1280 and 360 px) | **PENDING** — about 160 steps in `click-through-checklist.md` |
+
+Total automated assertions run: 659 (SQL) + 22 (catalog) + 19 (live) + 153 (node) = 853, of which 3 fail or are expected-fail (E2, S19b) and 3 are todo.
+
+## 3. Defects, ranked
+
+### QA-D-01 — Medium — Plaintext MyKad copied into the plaintext `socso_no` column
+- **Where:** `src/server/actions/employees.ts:198` — `${s?.socsoNo ?? i.mykad}` in the insert into `app.employee_statutory_profiles`.
+- **Repro:** read-only query on pret-dev: `select count(*) from app.employee_statutory_profiles where socso_no ~ '^[0-9]{12}$'` returns 1 of 9 rows; automated as `w3_001_catalog_checks.sql` test S19b (FAIL).
+- **Expected:** ADR-0003 and the PRD say MyKad is stored only as ciphertext (`nric_enc`) and shown masked; data-model line 649 says the default "is set by server" but that must not write the clear number to a plaintext column.
+- **Actual:** when HR does not enter a SOCSO number at employee creation, the clear 12-digit MyKad is written to `socso_no`. It then appears in the Data completeness report, the payroll-input pack and CSV exports as a "SOCSO no.".
+- **Fix:** store null (or a flag "same as MyKad") and resolve at display/export through the encrypted value; backfill existing rows (the one row found; do not inspect the value).
+
+### QA-D-02 — Medium — Dead navigation links; three privacy screens and all imports not built
+- **Where:** `src/components/shell/nav.ts` lines 258–262 (Imports), 298–300 and 311 (DSR, Breach, Retention).
+- **Repro:** sign in as ADM, click Imports > Import data (`/admin/imports`) or Privacy & logs > Data-subject requests (`/privacy/dsr`); as SA also Breach & incidents and Retention. Checklist steps 3.47, 3.48, 4.15.
+- **Expected:** every nav item opens a page (the W2-004 report already hid "Public holidays" until its page existed); screen inventory S-AC-09, S-AC-10, S-AC-11 and S-IM-01…04 exist for R1.0.
+- **Actual:** the links 404 to the not-found page. Pages do not exist (`find src/app -name page.tsx`).
+- **Fix:** hide the items until built (as was done for R1.1), or build them. Stories affected: US-ADMIN-016, 017, 018 (Should) and US-MIG-001…013 (Must, W2-008).
+
+### QA-D-03 — Medium (known, accepted for dev) — No security response headers
+- **Where:** `next.config.mjs` has no `headers()`; no CSP, X-Frame-Options, HSTS, nosniff, Referrer-Policy.
+- **Repro:** `tests/unit/w3-001-static-access.test.mjs` last test (marked todo); `curl -I` the site.
+- **Expected:** standard hardening headers on every response. **Actual:** none set by the app (Vercel adds HSTS on its own domain only).
+- **Fix:** add a `headers()` block (CSP compatible with MUI/Emotion nonce, frame-ancestors none, nosniff, strict referrer, permissions policy) before production.
+
+### QA-D-04 — Low — A date-time is shown in the browser's time zone
+- **Where:** `src/components/portal/MyDataExport.tsx:128` — `new Date(r.requestedAt).toLocaleString('en-GB')` without `timeZone: 'Asia/Kuala_Lumpur'` (screen-reader label text).
+- **Expected:** FR-G-04 / US-ADMIN-023: Malaysia time everywhere. **Actual:** device time zone; wrong for anyone outside KL. Test: `w3-001-static-format.test.mjs` (todo).
+- **Fix:** pass `timeZone: 'Asia/Kuala_Lumpur'` or use the shared formatter.
+
+### QA-D-05 — Low — Report export summary prints money without a thousands separator
+- **Where:** `src/server/actions/reports.ts:91` — `` `RM ${s.value}` `` where `value` is a raw decimal string.
+- **Repro:** export any report whose summary has a money total over RM 999.99 (Claims detail, Claims summary) to CSV/XLSX and read the header block.
+- **Expected:** `RM 12,345.60` (US-ADMIN-023). **Actual:** `RM 12345.60`. Table cells use the formatter and are correct.
+- **Fix:** format with the shared money formatter. Not yet confirmed in a downloaded file (code review plus test only).
+
+### QA-T-01 — Test defect (not an app defect) — Foundation test E2 hard-codes a user count
+- `supabase/tests/foundation_role_matrix.sql:183` expects the ADM to see exactly 6 users. pret-dev now holds real users and test logins, so the ADM sees 8 and the test FAILs. The RLS behaviour is right (the extra rows are employee users with no privileged role).
+- **Fix (not mine to apply: existing suites must not be edited):** count only fixture users, e.g. `c_users = 6 + (select count(*) from non-fixture employee users)`, or filter by `email like '%@example.invalid'`.
+
+## 4. Observations that are not defects
+
+- **MFA is off on pret-dev (D32).** Every suite pins MFA on for its own transaction, which is why the rules pass, but the deployed behaviour was not observed. Production must have `mfa_required_privileged = true`; checklist 4.12, 4.16.
+- **Leaked-password protection unavailable on the free tier (D27)** and **1-hour token (D28)**: accepted; not re-tested.
+- **Email is not configured (D36).** No notification email was or could be tested; the in-app notifications and outbox rows are covered by the W2-007 suite. Password reset by email cannot be tested end to end.
+- **Plaintext in HR-only tables:** `passport_no`, `epf_no`, `socso_no`, `income_tax_no` are plaintext by design (ADR-0003 encrypts MyKad and bank/ASNB/HLB numbers only). Confirm that this is acceptable to Albert for PDPA; Security should rule on it.
+- **Tests that are only as strong as their fixtures:** the SQL suites run as the `authenticated` role with forged JWT claims inside a transaction, which proves RLS and functions but not the Supabase Auth to Next.js session path. That path is covered only by the click-through.
+- The static scan found 5 pages without a guard call; all are expected (sign-in pages, the `[...missing]` catch-all, and the dev gallery that returns 404 in production).
+
+## 5. Conditions for a plain "ship"
+
+Must:
+1. The Delivery Lead runs the click-through (EMP/MGR/ADM) and Albert runs the SA steps (4.x); all access-denial steps (1.53–1.59, 2.8, 2.9, 2.22, 3.43, 3.46, 3.47) must pass; no Fail of severity High.
+2. QA-D-01 fixed and the existing row backfilled.
+3. QA-D-02: hide or build the dead links before any user other than Albert is invited.
+4. Before production: MFA on for ADM/SA (D32 reversed) and re-run the foundation suite with the real settings; QA-D-03 headers added; the 2-factor path clicked through.
+5. W2-008 (imports) built and tested before migration cut-over; US-MIG Musts are R1.0 scope.
+
+Should:
+6. Fix QA-D-04, QA-D-05, QA-T-01.
+7. Decide whether US-ADMIN-016, 017, 018 (retention/anonymisation, breach readiness, DSR log) are built for R1.0 or moved by decision.
+8. Add `tests/unit/w3-001-*.test.mjs` and the catalog suite to the standing check run (`npm test` already includes the first; add the SQL catalog suite to the suite runner list).
+
+## 6. Residual risk
+
+- All UI rendering, responsive layout, forms, file upload and camera capture, keyboard focus and the Supabase session path are untested by automation.
+- Every story marked C or A+C in `test-plan.md`; until the checklist is run their status is "not verified".
+- Field-level conformance of each built screen to the wireframes (the Direct Order GATE 3 lesson) has not been measured; the gap register is route-level. Checklist steps 3.3, 3.5, 3.39, 3.53 and 3.54 are where the Delivery Lead should compare against `docs/design/ux/wireframes-*.md`.
+
+## 7. Click-through results (to be filled in)
+
+| Role | Run by | Date | Pass | Fail | Notes |
+|---|---|---|---|---|---|
+| EMP SMP-04 | Delivery Lead | | | | |
+| MGR SMP-03 | Delivery Lead | | | | |
+| ADM SMP-01 | Delivery Lead | | | | |
+| SA | Albert | | | | |
+
+## 8. Files delivered by QA
+
+- `docs/qa/test-plan.md`, `docs/qa/click-through-checklist.md`, `docs/qa/gate-3-qa-signoff.md`
+- `tests/unit/w3-001-static-access.test.mjs`, `tests/unit/w3-001-static-format.test.mjs` (run by `npm test`)
+- `tests/live/w3-001-anon-api.mjs` (manual: `node --env-file=.env.local tests/live/w3-001-anon-api.mjs`)
+- `supabase/tests/w3_001_catalog_checks.sql` (runner as in the brief)

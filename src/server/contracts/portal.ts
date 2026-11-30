@@ -20,6 +20,7 @@
 import { z } from 'zod';
 import { isoDateSchema, multi, pageParamsSchema, uuidSchema, type MyState, type Paged } from './common';
 import { HOLIDAY_TYPES, type HolidayType } from './org';
+import { captchaTokenSchema } from './auth';
 
 export * from './common';
 export { HOLIDAY_TYPES, HOLIDAY_TYPE_LABELS, type HolidayType } from './org';
@@ -256,6 +257,9 @@ export const changePasswordSchema = z.object({
   currentPassword: z.string({ error: 'Enter your current password.' }).min(1, 'Enter your current password.').max(200),
   newPassword: newPasswordSchema,
   confirmPassword: z.string({ error: 'Confirm the new password.' }).min(1, 'Confirm the new password.'),
+  /** W3-002 H1: optional Turnstile token (see contracts/auth.ts). The server re-authenticates with the secret key, which
+   *  Supabase does not CAPTCHA-check, so the form needs the widget only if that key is not configured. */
+  captchaToken: captchaTokenSchema,
 })
   .refine((v) => v.confirmPassword === v.newPassword, { path: ['confirmPassword'], message: "The passwords don't match." })
   .refine((v) => v.newPassword !== v.currentPassword, { path: ['newPassword'], message: 'Choose a password different from your current one.' });

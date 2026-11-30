@@ -203,7 +203,8 @@ const employeeMaster: Builder<'employee-master'> = async (c, p) => {
     set('noticeDate', dateOf(r.notice_date)); set('separationType', lbl(SEPARATION_TYPE_LABELS, r.separation_type));
     set('separationReason', lbl(SEPARATION_REASON_LABELS, r.reason_category)); set('lastWorkingDay', dateOf(r.last_working_day));
     set('payPcb', r.pay_pcb); set('incomeTaxNo', r.income_tax_no); set('payEpf', r.pay_epf); set('epfNo', r.epf_no); set('paySocso', r.pay_socso);
-    set('socsoNo', r.socso_no); set('socsoCategory', lbl(SOCSO_CATEGORY_LABELS, r.socso_category)); set('payEis', r.pay_eis);
+    // W3-002 QA-D-01: a blank SOCSO no. on a statutory profile means "same as MyKad" (the MyKad is never copied in clear)
+    set('socsoNo', r.socso_no ?? (r.pay_socso === null || r.pay_socso === undefined ? null : 'Same as MyKad')); set('socsoCategory', lbl(SOCSO_CATEGORY_LABELS, r.socso_category)); set('payEis', r.pay_eis);
     set('paymentMethod', lbl(PAYMENT_METHOD_LABELS, r.payment_method)); set('bankName', r.bank_name);
     if (keys.has('bankAccountNo')) cells.bankAccountNo = r.bank_id ? decrypt(r.account_no_enc, { table: 'employee_bank_accounts', column: 'account_no_enc', rowId: r.bank_id }) : null;
     set('accountHolder', r.account_holder_name);
@@ -1235,13 +1236,15 @@ export async function payrollInputPackTx(tx: Tx, user: CurrentUser, params: Payr
       col('mykad', 'MyKad no.', 'text', { sensitive: true }), col('epfNo', 'EPF no.', 'text', { sensitive: true }), col('socsoNo', 'SOCSO no.', 'text', { sensitive: true }),
       col('socsoCategory', 'SOCSO category'), col('taxNo', 'Income tax no.', 'text', { sensitive: true }), col('contributions', 'Contributions'),
       col('paymentMethod', 'Payment method'), col('bank', 'Bank'), col('accountNo', 'Account no.', 'text', { sensitive: true }), col('holder', 'Account holder')],
-    joiners.map((r) => row(r.id, { employeeNo: r.employee_no, name: r.full_name, joinDate: dateOf(r.join_date), department: r.dept, position: r.pos,
-      mykad: formatMykad(decryptOr(r.nric_enc, { table: 'employee_personal', column: 'nric_enc', rowId: r.id }) ?? '') || null, epfNo: r.epf_no, socsoNo: r.socso_no,
+    joiners.map((r) => { const mykad = formatMykad(decryptOr(r.nric_enc, { table: 'employee_personal', column: 'nric_enc', rowId: r.id }) ?? '') || null;
+      return row(r.id, { employeeNo: r.employee_no, name: r.full_name, joinDate: dateOf(r.join_date), department: r.dept, position: r.pos,
+      // W3-002 QA-D-01: SOCSO no. resolved from the (logged) MyKad decrypt when it is "same as MyKad"
+      mykad, epfNo: r.epf_no, socsoNo: r.socso_no ?? (r.pay_socso ? mykad : null),
       socsoCategory: lbl(SOCSO_CATEGORY_LABELS, r.socso_category), taxNo: r.income_tax_no,
       contributions: [r.pay_epf ? 'EPF' : null, r.pay_socso ? 'SOCSO' : null, r.pay_eis ? 'EIS' : null, r.pay_pcb ? 'PCB' : null].filter(Boolean).join(', ') || null,
       paymentMethod: lbl(PAYMENT_METHOD_LABELS, r.payment_method), bank: r.bank_name,
       accountNo: r.bank_id ? decryptOr(r.account_no_enc, { table: 'employee_bank_accounts', column: 'account_no_enc', rowId: r.bank_id }) : null, holder: r.account_holder_name },
-    `/employees/${encodeURIComponent(r.employee_no)}`))),
+    `/employees/${encodeURIComponent(r.employee_no)}`); })),
     tab('leavers', [col('employeeNo', 'Employee no.'), col('name', 'Name'), col('lwd', 'Last working day', 'date'), col('separationType', 'Separation type'),
       col('finalLeave', 'Final leave balance'), col('noticeShortfall', 'Notice shortfall (days)', 'int'), col('noticeOutcome', 'Notice')],
     leavers.map((r) => row(r.id, { employeeNo: r.employee_no, name: r.full_name, lwd: dateOf(r.last_working_day), separationType: lbl(SEPARATION_TYPE_LABELS, r.separation_type),
@@ -1256,7 +1259,7 @@ export async function payrollInputPackTx(tx: Tx, user: CurrentUser, params: Payr
     tab('statutory_changes', [col('employeeNo', 'Employee no.'), col('name', 'Name'), col('changedOn', 'Changed on', 'datetime'), col('epfNo', 'EPF no.', 'text', { sensitive: true }),
       col('socsoNo', 'SOCSO no.', 'text', { sensitive: true }), col('socsoCategory', 'SOCSO category'), col('taxNo', 'Income tax no.', 'text', { sensitive: true }),
       col('contributions', 'Contributions'), col('zakat', 'Zakat (RM/month)', 'money'), col('ptptn', 'PTPTN (RM/month)', 'money')],
-    stat.map((s) => row(s.employee_id, { employeeNo: s.employee_no, name: s.full_name, changedOn: iso(s.updated_at), epfNo: s.epf_no, socsoNo: s.socso_no,
+    stat.map((s) => row(s.employee_id, { employeeNo: s.employee_no, name: s.full_name, changedOn: iso(s.updated_at), epfNo: s.epf_no, socsoNo: s.socso_no ?? 'Same as MyKad',
       socsoCategory: lbl(SOCSO_CATEGORY_LABELS, s.socso_cat), taxNo: s.income_tax_no,
       contributions: [s.pay_epf ? 'EPF' : null, s.pay_socso ? 'SOCSO' : null, s.pay_eis ? 'EIS' : null, s.pay_pcb ? 'PCB' : null].filter(Boolean).join(', ') || null,
       zakat: s.pay_zakat ? m2(s.zakat_monthly_amount) : null, ptptn: s.ptptn_monthly_amount ? m2(s.ptptn_monthly_amount) : null }))),

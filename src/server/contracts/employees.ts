@@ -492,7 +492,7 @@ export const statutoryProfileSchema = z.object({
   epfSpecificRate: optionalPctSchema('Specific EPF rate'),               // H16 (if specific)
   epfExtraEmployeePct: optionalPctSchema('Extra employee EPF %'),        // H17
   paySocso: booleanSchema.default(true),                                 // H19
-  /** H21 — blank = defaults to the MyKad (server) */
+  /** H21 — blank = "same as MyKad" (W3-002 QA-D-01: stored as NULL, never as a plaintext copy; a value equal to the MyKad is stored as blank) */
   socsoNo: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? null : v ?? null),
     z.string().trim().max(12, 'SOCSO no. must be at most 12 characters.').regex(/^[0-9A-Za-z-]+$/, 'SOCSO no. is letters/digits only.').nullable()),
   /** H22 — blank = BR-EMP-20 default by age */
@@ -746,6 +746,10 @@ export type StatutoryView = {
   pcbCategory: PcbCategory;                                                                              // H11
   payEpf: boolean; epfNo: string | null; epfRateType: EpfRateType; epfSpecificRate: string | null; epfExtraEmployeePct: string | null;   // H13, H15–H17
   paySocso: boolean; socsoNo: string | null; socsoCategory: SocsoCategory | null; socsoContributedBefore: boolean | null;               // H19, H21–H23
+  /** W3-002 QA-D-01: true when socsoNo is blank and a MyKad is on file — SOCSO no. is the MyKad (keep socsoNo blank in edit forms). */
+  socsoSameAsMykad: boolean;
+  /** Read-only display for H21: the SOCSO number, or "Same as MyKad (••••1234)", or null. Never the full MyKad. */
+  socsoDisplay: string | null;
   payEis: boolean;                                                                                       // H26
   payZakat: boolean; zakatMonthlyAmount: string | null; zakatAccountNo: string | null; zakatBody: Ref | null;   // H28–H31
   ptptnMonthlyAmount: string | null; ptptnStartDate: string | null; ptptnEndDate: string | null;         // H33, H34
@@ -782,7 +786,18 @@ export type UpcomingItem = { kind: 'job_change' | 'probation_end' | 'passport_ex
 export type EmployeeProfileCan = {
   editPersonal: boolean; /** Q-F5: CHANGE PHOTO (A16 is E✎ — allowed on an Admin's own record too) */ editPhoto: boolean; editSensitive: boolean; editMykad: boolean; editEmployeeNo: boolean; editContact: boolean;
   editFamily: boolean; editEmployment: boolean; editTopOfOrg: boolean; addJobChange: boolean; editStatutory: boolean;
-  editBank: boolean; reveal: boolean; uploadDocument: boolean; addNote: boolean; viewActivity: boolean; exportActivity: boolean;
+  editBank: boolean; reveal: boolean; uploadDocument: boolean;
+  /** W3-002 M1 / D37a: false on one's own record (HR notes about yourself are handled by another Admin / SA) */
+  addNote: boolean;
+  /** W3-002 M1 / D37a: false on one's own record — the HR notes list is not shown (the server returns none) */
+  viewHrNotes: boolean;
+  /** W3-002 M1 / D37a: edit / replace / deactivate documents — false on one's own record */
+  editDocuments: boolean;
+  /** W3-002 M1: false on one's own record (the server returns no rows) */
+  viewActivity: boolean;
+  /** W3-002 D37b: access-log rows (reveals, exports, downloads) appear in the activity log for the Super Admin only */
+  viewAccessLog: boolean;
+  exportActivity: boolean;
   confirm: boolean; extendProbation: boolean; recordSeparation: boolean; editSeparation: boolean;
   withdrawResignation: boolean; withdrawOffer: boolean; rehire: boolean; invite: boolean; resendInvite: boolean;
 };

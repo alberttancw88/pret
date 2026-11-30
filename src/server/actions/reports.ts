@@ -10,6 +10,7 @@ import { sql, withUserTx } from '../db';
 import { writeAccess } from '../audit';
 import { fail, invalid, runAction, toObject, dbFail, type Input } from '../lib/action-helpers';
 import { toCsv } from '../lib/csv';
+import { formatMoney } from '../../lib/format/money';
 import { renderTablePdf, renderXlsx, PDF_MIME, XLSX_MIME, type SheetSpec } from '../lib/claims-render';
 import type { Column, Layout } from '../lib/claims-outputs';
 import { dmy, exportCell, sumMoney } from '../lib/report-engine';
@@ -88,7 +89,8 @@ async function render(result: ReportResult, rows: ReportRow[], format: 'csv' | '
   const head: [string, string][] = [
     ['Report', result.title], ['As at', dmy(result.meta.asAt)], ['Generated', `${dmy(result.meta.generatedAt.slice(0, 10))} by ${result.meta.generatedBy}`],
     ['Scope', result.meta.scope === 'team' ? 'My team' : result.meta.scope === 'own' ? 'Own record' : 'All employees'],
-    ...result.summary.map((s): [string, string] => [s.label, s.format === 'money' ? `RM ${s.value}` : s.value]),
+    // W3-002 QA-D-05: money in the header block as RM 1,234.56 (shared formatter, plain spaces for files)
+    ...result.summary.map((s): [string, string] => [s.label, s.format === 'money' ? formatMoney(s.value, { plain: true }) || s.value : s.value]),
     ...result.meta.notes.map((n): [string, string] => ['Note', n]),
   ];
   const main: SheetSpec<ReportRow> = { name: result.title.slice(0, 31), header: head, layout: layoutOf(result.columns, result.reportId), rows, totals: moneyTotals(result.columns, rows) };

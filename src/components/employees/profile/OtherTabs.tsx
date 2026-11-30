@@ -256,8 +256,18 @@ function NoteRow({ n, onEdit }: { n: HrNote; onEdit?: () => void }) {
   );
 }
 
-export function NotesTab({ employeeId, notes, canAdd }: { employeeId: string; notes: HrNote[]; canAdd: boolean }) {
+export function NotesTab({ employeeId, notes, canAdd, own = false }: { employeeId: string; notes: HrNote[]; canAdd: boolean; own?: boolean }) {
   const [dialog, setDialog] = React.useState<HrNote | 'new' | null>(null);
+  // D37a: an Admin never sees or edits HR notes about themselves — another Admin/SA handles them.
+  if (own) {
+    return (
+      <SectionCard title="HR notes">
+        <Alert severity="info" variant="outlined">
+          HR notes about your own record are handled by another Admin or the Super Admin.
+        </Alert>
+      </SectionCard>
+    );
+  }
   return (
     <SectionCard
       title="HR notes"
@@ -289,7 +299,26 @@ export function NotesTab({ employeeId, notes, canAdd }: { employeeId: string; no
 // ---------------------------------------------------------------------------
 type ActivityItem = ActivityRow | FieldChangeRow;
 
-export function ActivityTab({ view, rows, total, params, canExport }: { view: 'events' | 'fields'; rows: ActivityItem[]; total: number; params: ActivityParams; canExport: boolean }) {
+export function ActivityTab({
+  view,
+  rows: allRows,
+  total,
+  params,
+  canExport,
+  showAccessLog = false,
+}: {
+  view: 'events' | 'fields';
+  rows: ActivityItem[];
+  total: number;
+  params: ActivityParams;
+  canExport: boolean;
+  /** EmployeeProfileCan.viewAccessLog (D37b: Super Admin only). */
+  showAccessLog?: boolean;
+}) {
+  // D37b: access-log rows ("Sensitive view / export") are Super Admin only. The server
+  // filters them; the UI also drops any it receives and the filter option.
+  const rows = showAccessLog ? allRows : allRows.filter((x) => !('eventType' in x) || x.eventType !== 'access');
+  const eventTypes = showAccessLog ? ACTIVITY_EVENT_TYPES : ACTIVITY_EVENT_TYPES.filter((t) => t !== 'access');
   const list = useServerList({ filters: ACTIVITY_FILTERS, sort: { key: 'occurredAt', direction: 'desc' }, preserve: ['tab'] });
   const toast = useToast();
   const router = useRouter();
@@ -349,7 +378,7 @@ export function ActivityTab({ view, rows, total, params, canExport }: { view: 'e
         <ListPage<ActivityRow>
           itemName={{ singular: 'event', plural: 'events' }}
           filters={[
-            <MultiSelectFilter key="t" label="Event type" value={d.eventTypes} onChange={(v) => set('eventTypes', v)} options={ACTIVITY_EVENT_TYPES.map((t) => ({ value: t, label: ACTIVITY_EVENT_LABELS[t] }))} />,
+            <MultiSelectFilter key="t" label="Event type" value={d.eventTypes} onChange={(v) => set('eventTypes', v)} options={eventTypes.map((t) => ({ value: t, label: ACTIVITY_EVENT_LABELS[t] }))} />,
             <DateFilter key="f" label="From" value={d.from} onChange={(v) => set('from', v)} />,
             <DateFilter key="to" label="To" value={d.to} onChange={(v) => set('to', v)} />,
           ]}
@@ -366,7 +395,7 @@ export function ActivityTab({ view, rows, total, params, canExport }: { view: 'e
         <ListPage<FieldChangeRow>
           itemName={{ singular: 'field change', plural: 'field changes' }}
           filters={[
-            <MultiSelectFilter key="t" label="Area" value={d.eventTypes} onChange={(v) => set('eventTypes', v)} options={ACTIVITY_EVENT_TYPES.map((t) => ({ value: t, label: ACTIVITY_EVENT_LABELS[t] }))} />,
+            <MultiSelectFilter key="t" label="Area" value={d.eventTypes} onChange={(v) => set('eventTypes', v)} options={eventTypes.map((t) => ({ value: t, label: ACTIVITY_EVENT_LABELS[t] }))} />,
             <DateFilter key="f" label="From" value={d.from} onChange={(v) => set('from', v)} />,
             <DateFilter key="to" label="To" value={d.to} onChange={(v) => set('to', v)} />,
           ]}

@@ -751,7 +751,7 @@ export function StatutoryFields({
         <FormGrid>
           <SwitchInput label="Pay SOCSO" checked={value.paySocso} onChange={(v) => onChange({ paySocso: v })} />
           <SwitchInput label="SOCSO borne by employer (HR only)" checked={flags.socsoBorneByEmployer} onChange={(v) => onFlagsChange({ socsoBorneByEmployer: v })} />
-          <TextInput label="SOCSO no." value={value.socsoNo} onChange={(v) => onChange({ socsoNo: v })} maxLength={12} error={e('socsoNo')} helper="Blank = the MyKad number." />
+          <TextInput label="SOCSO no." value={value.socsoNo} onChange={(v) => onChange({ socsoNo: v })} maxLength={12} error={e('socsoNo')} helper="Leave blank if it is the same as the MyKad." />
           <SelectInput label="SOCSO category" value={value.socsoCategory} onChange={(v) => onChange({ socsoCategory: v })} options={optionsOf(SOCSO_CATEGORY_LABELS)} emptyLabel="— Default by age —" error={e('socsoCategory')} />
           <SelectInput label="Has contributed to SOCSO before" value={value.socsoContributedBefore} onChange={(v) => onChange({ socsoContributedBefore: v })} options={YN} emptyLabel="— Not set —" error={e('socsoContributedBefore')} />
           <SwitchInput label="Pay SKBBK (HR only)" checked={flags.paySkbbk} onChange={(v) => onFlagsChange({ paySkbbk: v })} />

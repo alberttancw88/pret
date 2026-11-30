@@ -79,7 +79,15 @@ export async function withJobTx<T>(jobName: string, fn: (tx: Tx) => Promise<T>):
     .transaction()
     .execute(async (tx) => {
       await sql`set local statement_timeout = '300s'`.execute(tx);
-      await sql`set local role service_role`.execute(tx);
+      try {
+        await sql`set local role service_role`.execute(tx);
+      } catch (e) {
+        // W3-002 H2: the restricted web login (pret_app) cannot become service_role — system work needs JOBS_DATABASE_URL (pret_jobs).
+        if ((e as { code?: string }).code === '42501') {
+          throw new Error('PRET configuration error: JOBS_DATABASE_URL must be set to the pret_jobs login (DATABASE_URL is the restricted pret_app login)');
+        }
+        throw e;
+      }
       await sql`select
           set_config('request.jwt.claims', '', true),
           set_config('request.jwt.claim.sub', '', true),

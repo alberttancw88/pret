@@ -19,6 +19,8 @@ import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import { signIn } from '@/server/actions/auth';
 import { continueUrl, fieldError } from './types';
+import Turnstile, { turnstileEnabled, type TurnstileHandle } from './Turnstile';
+import { CAPTCHA_ERROR } from '@/server/contracts/auth';
 import { hasUnsavedWork } from '../forms/unsaved';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -42,6 +44,8 @@ export default function LoginForm({
   const [errors, setErrors] = React.useState<{ email?: string; password?: string }>({});
   const [formError, setFormError] = React.useState<string | null>(null);
   const [pending, startTransition] = React.useTransition();
+  const captchaRef = React.useRef<TurnstileHandle>(null);
+  const [captchaToken, setCaptchaToken] = React.useState<string | null>(null);
 
   const validate = () => {
     const e: typeof errors = {};
@@ -57,14 +61,17 @@ export default function LoginForm({
     ev.preventDefault();
     setFormError(null);
     if (!validate()) return;
+    if (turnstileEnabled && !captchaToken) return setFormError(CAPTCHA_ERROR);
     startTransition(async () => {
-      const res = await signIn({ email: email.trim().toLowerCase(), password });
+      const res = await signIn({ email: email.trim().toLowerCase(), password, ...(captchaToken ? { captchaToken } : {}) });
+      captchaRef.current?.reset(); // tokens are single-use
       if (res.ok) {
         router.replace(continueUrl(next));
         router.refresh();
         return;
       }
-      setFormError(res.error || 'Email or password is incorrect.');
+      // code 'captcha' = security check missing/expired (never counts as a failed password).
+      setFormError(!res.ok && 'code' in res && res.code === 'captcha' ? CAPTCHA_ERROR : res.error || 'Email or password is incorrect.');
       setErrors({ email: fieldError(res, 'email'), password: fieldError(res, 'password') });
       setPassword('');
     });
@@ -125,6 +132,7 @@ export default function LoginForm({
             },
           }}
         />
+        <Turnstile ref={captchaRef} action="login" onToken={setCaptchaToken} />
         {formError && (
           <Alert severity="error" variant="outlined" role="alert">
             {formError}

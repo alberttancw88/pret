@@ -380,17 +380,25 @@ type StatDb = {
   pay_socso: boolean; socso_no: string | null; socso_category: StatutoryView['socsoCategory']; socso_contributed_before: boolean | null;
   pay_eis: boolean; pay_zakat: boolean; zakat_monthly_amount: string | null; zakat_account_no: string | null; zakat_body_id: string | null;
   zakat_name: string | null; ptptn_monthly_amount: string | null; ptptn_start_date: string | null; ptptn_end_date: string | null;
+  nric_last4: string | null;
 };
+/** W3-002 QA-D-01: a blank SOCSO no. means "same as MyKad" (never stored in clear); shown masked. */
+function socsoDisplayOf(socsoNo: string | null, nricLast4: string | null): { socsoSameAsMykad: boolean; socsoDisplay: string | null } {
+  if (socsoNo) return { socsoSameAsMykad: false, socsoDisplay: socsoNo };
+  return nricLast4 ? { socsoSameAsMykad: true, socsoDisplay: `Same as MyKad (${maskMykad(nricLast4)})` } : { socsoSameAsMykad: false, socsoDisplay: null };
+}
 async function loadStatutory(tx: Tx, id: string, pcb: PcbCategory, payrollMissing: string[]): Promise<StatutoryView> {
   const s = (await sql<StatDb>`
-    select sp.*, sp.epf_rate_type::text as epf_rate_type, sp.socso_category::text as socso_category, lb.name as lhdn_name, zb.name as zakat_name
+    select sp.*, sp.epf_rate_type::text as epf_rate_type, sp.socso_category::text as socso_category, lb.name as lhdn_name, zb.name as zakat_name,
+           pp.nric_last4
       from app.employee_statutory_profiles sp left join app.lhdn_branches lb on lb.id = sp.lhdn_branch_id
-      left join app.zakat_bodies zb on zb.id = sp.zakat_body_id
+      left join app.zakat_bodies zb on zb.id = sp.zakat_body_id left join app.employee_personal pp on pp.employee_id = sp.employee_id
      where sp.employee_id = ${id}::uuid`.execute(tx)).rows[0];
   const needed = payrollMissing.filter((m) => ['income_tax_no', 'epf_no', 'socso_no', 'socso_category'].includes(m)).map((m) => MISSING[m]!.label);
   if (!s) {
     return { payPcb: true, incomeTaxNo: null, isTaxResident: true, lhdnBranch: null, pcbCategory: pcb, payEpf: true, epfNo: null, epfRateType: 'statutory',
-      epfSpecificRate: null, epfExtraEmployeePct: null, paySocso: true, socsoNo: null, socsoCategory: null, socsoContributedBefore: null, payEis: true,
+      epfSpecificRate: null, epfExtraEmployeePct: null, paySocso: true, socsoNo: null, socsoCategory: null, socsoContributedBefore: null,
+      socsoSameAsMykad: false, socsoDisplay: null, payEis: true,
       payZakat: false, zakatMonthlyAmount: null, zakatAccountNo: null, zakatBody: null, ptptnMonthlyAmount: null, ptptnStartDate: null, ptptnEndDate: null,
       neededForPayroll: needed, warnings: [] };
   }
@@ -399,6 +407,7 @@ async function loadStatutory(tx: Tx, id: string, pcb: PcbCategory, payrollMissin
     lhdnBranch: s.lhdn_branch_id ? { id: s.lhdn_branch_id, label: s.lhdn_name ?? '' } : null, pcbCategory: pcb,
     payEpf: s.pay_epf, epfNo: s.epf_no, epfRateType: s.epf_rate_type, epfSpecificRate: s.epf_specific_rate, epfExtraEmployeePct: s.epf_extra_employee_pct,
     paySocso: s.pay_socso, socsoNo: s.socso_no, socsoCategory: s.socso_category, socsoContributedBefore: s.socso_contributed_before,
+    ...socsoDisplayOf(s.socso_no, s.nric_last4),
     payEis: s.pay_eis, payZakat: s.pay_zakat, zakatMonthlyAmount: s.zakat_monthly_amount, zakatAccountNo: s.zakat_account_no,
     zakatBody: s.zakat_body_id ? { id: s.zakat_body_id, label: s.zakat_name ?? '' } : null,
     ptptnMonthlyAmount: s.ptptn_monthly_amount, ptptnStartDate: s.ptptn_start_date, ptptnEndDate: s.ptptn_end_date,
@@ -574,7 +583,8 @@ async function buildAdminProfile(tx: Tx, user: CurrentUser, accessToken: string,
     can: {
       editPersonal: true, editPhoto: true, editSensitive: !isOwn, editMykad: !isOwn, editEmployeeNo: isSa, editContact: true, editFamily: !isOwn,
       editEmployment: active, editTopOfOrg: isSa, addJobChange: active, editStatutory: !isOwn, editBank: !isOwn, reveal: true,
-      uploadDocument: !isOwn, addNote: true, viewActivity: true, exportActivity: isSa,
+      uploadDocument: !isOwn, addNote: !isOwn, viewHrNotes: !isOwn, editDocuments: !isOwn, viewActivity: !isOwn, viewAccessLog: isSa && !isOwn,
+      exportActivity: isSa && !isOwn,
       confirm: !isOwn && e.status === 'on_probation', extendProbation: !isOwn && e.status === 'on_probation',
       recordSeparation: !isOwn && (e.status === 'on_probation' || e.status === 'confirmed'),
       editSeparation: !isOwn && !!current && (current.lastWorkingDay >= today || e.status === 'notice_period'),
@@ -992,6 +1002,8 @@ export async function listHrNotes(employeeId: string): Promise<HrNote[]> {
   const { ctx } = await authorize(EMP_ADMIN);
   if (!UUID_RE.test(employeeId)) return [];
   return withUserTx(ctx, async (tx) => {
+    // W3-002 M1 / D37a: never one's own record (RLS returns none as well)
+    if ((await currentEmployeeId(tx)) === employeeId) return [];
     const notes = await sql<{ id: string; note_date: string; body: string; created_by: string | null; created_at: Date; updated_at: Date; updated_by: string | null; version: number }>`
       select id, note_date, body, created_by, created_at, updated_at, updated_by, version from app.hr_notes where employee_id = ${employeeId}::uuid
        order by note_date desc, created_at desc`.execute(tx);
@@ -1048,7 +1060,9 @@ function eventText(r: TrailDb): string {
 }
 async function trail(tx: Tx, p: ReturnType<typeof activityParamsSchema.parse>): Promise<TrailDb[]> {
   return (await sql<TrailDb>`select source, id::text as id, occurred_at, actor_user_id, actor_label, action::text as action, entity_type, entity_id,
-      entity_ref, changes, reason, on_behalf from audit.employee_trail(${p.employeeId}::uuid, ${p.from ?? null}::date, ${p.to ?? null}::date)`.execute(tx)).rows;
+      entity_ref, changes, reason, on_behalf from audit.employee_trail(${p.employeeId}::uuid, ${p.from ?? null}::date, ${p.to ?? null}::date)
+     -- W3-002 D37b: access-log rows are Super Admin only (the function enforces it too; own record returns nothing, M1)
+     where source = 'audit' or app.is_sa()`.execute(tx)).rows;
 }
 const SKIP_FIELDS = new Set(['id', 'employee_id', 'version', 'created_at', 'created_by', 'updated_at', 'updated_by', 'change_request_id', 'note_id', 'separation_id']);
 function show(v: unknown): string | null {

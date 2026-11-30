@@ -96,7 +96,8 @@ export function StatutoryReadOnly({ s, flags }: { s: StatutoryView; flags?: Empl
       {block('SOCSO (PERKESO) & SKBBK', [
         kv('Pay SOCSO', yesNo(s.paySocso)),
         kv('SOCSO borne by employer', yesNo(flags?.socsoBorneByEmployer), !flags),
-        kv('SOCSO no.', s.socsoNo),
+        // QA-D-01: socsoNo is blank when it is the MyKad; socsoDisplay shows "Same as MyKad (••••1234)".
+        kv('SOCSO no.', s.socsoDisplay ?? s.socsoNo),
         kv('SOCSO category', s.socsoCategory ? SOCSO_CATEGORY_LABELS[s.socsoCategory] : ''),
         kv('Has contributed to SOCSO before', yesNo(s.socsoContributedBefore)),
         kv('Pay SKBBK', yesNo(flags?.paySkbbk), !flags),

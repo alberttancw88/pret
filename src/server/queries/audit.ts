@@ -3,7 +3,7 @@ import { sql, withUserTx, type Tx } from '../db';
 import { authorize, iso, likeTerm, resolveNames } from '../lib/action-helpers';
 import {
   accessReviewMonthSchema, auditEntryRefSchema, auditListParamsSchema,
-  type AccessReview, type AuditAction, type AuditChange, type AuditEntryDetail, type AuditEntryRef, type AuditFilterOptions,
+  type AccessReview, type AuditAction, type AuditSealStatus, type AuditChange, type AuditEntryDetail, type AuditEntryRef, type AuditFilterOptions,
   type AuditListParams, type AuditRow, type AuditSource, type DataCategory, type Paged, type UserStatus, type UserType,
 } from '../contracts/users';
 import { EXPORT_LIMIT, parseParams } from './org';
@@ -218,4 +218,13 @@ export async function accessReview(tx: Tx, month: string): Promise<AccessReview>
 export async function getAccessReview(month: string): Promise<AccessReview> {
   const { ctx } = await authorize(['SA']);
   return withUserTx(ctx, (tx) => accessReview(tx, month));
+}
+
+/** W3-002 M2: verifies the daily seal chain (recomputes every sealed day's digest). SA only (the function checks too). */
+export async function getAuditSealStatus(): Promise<AuditSealStatus[]> {
+  const { ctx } = await authorize(['SA']);
+  return withUserTx(ctx, async (tx) =>
+    (await sql<{ table_name: AuditSealStatus['tableName']; first_sealed: string | null; sealed_through: string | null; days_sealed: number; broken_days: string[] | null }>`
+      select table_name, first_sealed, sealed_through, days_sealed, broken_days::text[] as broken_days from audit.seal_status()`.execute(tx)).rows
+      .map((r) => ({ tableName: r.table_name, firstSealed: r.first_sealed, sealedThrough: r.sealed_through, daysSealed: r.days_sealed, brokenDays: r.broken_days ?? [] })));
 }

@@ -50,6 +50,7 @@ export default function DocumentsTab({
   total,
   params,
   canUpload,
+  canEdit,
   own,
 }: {
   employeeId: string;
@@ -57,6 +58,8 @@ export default function DocumentsTab({
   total: number;
   params: DocumentListParams;
   canUpload: boolean;
+  /** D37a: edit / hide / deactivate — false on one's own record (EmployeeProfileCan.editDocuments). */
+  canEdit: boolean;
   own: boolean;
 }) {
   const list = useServerList({ filters: DOCUMENT_FILTERS, sort: { key: 'uploadedAt', direction: 'desc' }, preserve: ['tab'] });
@@ -147,7 +150,8 @@ export default function DocumentsTab({
         getRowRef={(x) => x.title}
         rowActions={(x) => [
           { label: 'Download', onClick: () => openDocument(x.id, toast) },
-          ...(canUpload
+          // D37a: no edit / hide / deactivate on one's own record (server enforces; UI follows).
+          ...(canEdit && !own
             ? [
                 { label: 'Edit metadata', onClick: () => setDialog(x) },
                 ...(x.isHrOnlyCategory

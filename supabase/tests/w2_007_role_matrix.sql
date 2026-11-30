@@ -218,8 +218,8 @@ begin
   perform pg_temp.r('S3 MGR cannot read sensitive report rows', v like 'ERR:%', v);
   v := pg_temp.as_user('emp1', format('select count(*)::text from app.report_sensitive_rows(array[%L]::uuid[], ''x'')', pg_temp.emp('emp1')));
   perform pg_temp.r('S4 EMP cannot use the report sensitive function (even for self)', v like 'ERR:%', v);
-  -- exports are logged by the server through audit.write_access (any signed-in user can write its own row; actor taken from the session)
-  v := pg_temp.as_user('mgr', 'select audit.write_access(''export''::app.audit_action, ''report:probation-due'', null, ''{}''::uuid[], ''{}''::text[], ''{}''::app.data_category[], null, ''csv'', 1, null, null)::text');
+  -- exports are logged by the server through audit.log_access (W3-002 L1: the session-facing writer; actor taken from the session)
+  v := pg_temp.as_user('mgr', 'select audit.log_access(''export''::app.audit_action, ''report:probation-due'', null, ''{}''::uuid[], ''{}''::text[], ''{}''::app.data_category[], null, ''csv'', 1, null, null)::text');
   perform pg_temp.r('S5 a manager''s report export is access-logged with the manager as actor',
     exists (select 1 from audit.access_log a where a.id = v::bigint and a.actor_user_id = pg_temp.usr('mgr') and a.action = 'export' and a.entity_type = 'report:probation-due'), v);
 end $$;

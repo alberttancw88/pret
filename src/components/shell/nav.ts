@@ -49,6 +49,14 @@ export type NavSection = { id: string; heading?: string; items: NavItem[] };
 /** R1.1 (payroll) screens stay out of the nav until Release 1.1 ships. */
 export const RELEASE_R11 = false;
 
+/**
+ * Screens not built yet stay out of the nav until their work item ships (QA-D-02):
+ * data imports (W2-008) and the privacy admin screens F-ADM-16/17/18 (W3-003, D37c).
+ * Flip the flag in the same change that adds the pages.
+ */
+export const BUILT_IMPORTS = false;
+export const BUILT_PRIVACY_ADMIN = false;
+
 /** Highest role wins: Super Admin > Admin > Manager > Employee (IA §1.3). */
 export function roleChipLabel(user: ShellUser): string {
   if (user.isExternal) return 'Admin · External';
@@ -253,7 +261,9 @@ export function buildNav(user: ShellUser): NavSection[] {
         ],
       },
       { id: 'reports', label: 'Reports', icon: 'reports', href: '/reports' },
-      {
+    );
+    if (BUILT_IMPORTS) {
+      admin.push({
         id: 'imports',
         label: 'Imports',
         icon: 'imports',
@@ -261,8 +271,8 @@ export function buildNav(user: ShellUser): NavSection[] {
           { id: 'im-import', label: 'Import data', href: '/admin/imports' },
           { id: 'im-recon', label: 'Migration reconciliation', href: '/admin/imports/reconciliation' },
         ],
-      },
-    );
+      });
+    }
     sections.push({ id: 'admin', heading: 'Admin', items: admin });
 
     // SYSTEM
@@ -295,9 +305,13 @@ export function buildNav(user: ShellUser): NavSection[] {
               { id: 'pr-audit', label: 'Audit & access log', href: '/audit' },
               { id: 'pr-review', label: 'Access review', href: '/audit/access-review' },
               { id: 'pr-notice', label: 'Privacy notice', href: '/privacy/notice' },
-              { id: 'pr-dsr', label: 'Data-subject requests', href: '/privacy/dsr' },
-              { id: 'pr-breach', label: 'Breach & incidents', href: '/privacy/incidents' },
-              { id: 'pr-retention', label: 'Retention & anonymisation', href: '/privacy/retention' },
+              ...(BUILT_PRIVACY_ADMIN
+                ? [
+                    { id: 'pr-dsr', label: 'Data-subject requests', href: '/privacy/dsr' },
+                    { id: 'pr-breach', label: 'Breach & incidents', href: '/privacy/incidents' },
+                    { id: 'pr-retention', label: 'Retention & anonymisation', href: '/privacy/retention' },
+                  ]
+                : []),
               { id: 'pr-ntf-log', label: 'Notification log', href: '/notifications/log' },
               { id: 'pr-templates', label: 'Notification templates', href: '/notifications/templates' },
             ],
@@ -308,7 +322,7 @@ export function buildNav(user: ShellUser): NavSection[] {
             icon: 'privacy',
             children: [
               { id: 'pr-notice', label: 'Privacy notice', href: '/privacy/notice' },
-              { id: 'pr-dsr', label: 'Data-subject requests', href: '/privacy/dsr' },
+              ...(BUILT_PRIVACY_ADMIN ? [{ id: 'pr-dsr', label: 'Data-subject requests', href: '/privacy/dsr' }] : []),
               { id: 'pr-ntf-log', label: 'Notification log', href: '/notifications/log' },
             ],
           },

@@ -246,7 +246,8 @@ export async function sendPasswordReset(input: Input): Promise<ActionResult> {
     });
     if (!t) return NOT_FOUND;
     if (t === 'state') return fail('A password reset can be sent only to an active user who has accepted the invitation.');
-    const client = createClient(env.supabaseUrl(), env.supabasePublishableKey(), {
+    // W3-002 H1: the secret-key client is not CAPTCHA-checked by Supabase Auth (an Admin-initiated reset has no widget)
+    const client = createSupabaseAdminClient() ?? createClient(env.supabaseUrl(), env.supabasePublishableKey(), {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
     const { error } = await client.auth.resetPasswordForEmail(t.login_email, { redirectTo: `${await appOrigin()}/reset-password` });

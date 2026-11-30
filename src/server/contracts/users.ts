@@ -380,3 +380,17 @@ export type RequestPrivacyNoticeUploadInput = z.input<typeof requestPrivacyNotic
 //       confirmPrivacyNoticeUpload(i: { fileId }): Promise<ActionResult<{ fileId: string }>>          [ADM, SA]
 //       publishPrivacyNotice(i: PublishPrivacyNoticeInput): Promise<ActionResult<{ id: string }>>     [ADM, SA]
 //       getPrivacyNoticeFileUrl(i: { noticeId }): Promise<ActionResult<{ url: string; fileName: string }>>  [any signed-in user]
+
+// ---------------------------------------------------------------------------
+// W3-002 M2 — audit tamper evidence (ADR-0008): daily SHA-256 seal chain status, SA only.
+// getAuditSealStatus() in src/server/queries/audit.ts. A non-empty brokenDays means a sealed day no longer matches its
+// seal (rows changed or removed outside the 7-year purge): treat as a security incident.
+// ---------------------------------------------------------------------------
+export type AuditSealStatus = {
+  tableName: 'audit_log' | 'access_log';
+  /** yyyy-mm-dd (MYT) or null when nothing is sealed yet */
+  firstSealed: string | null;
+  sealedThrough: string | null;
+  daysSealed: number;
+  brokenDays: string[];
+};

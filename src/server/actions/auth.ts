@@ -16,9 +16,10 @@ import { emailSchema, inviteTokenSchema, passwordSchema, totpCodeSchema, uuidSch
 import { requestMeta } from '../auth/request-context';
 import { createSupabaseAdminClient, createSupabaseServerClient } from '../auth/supabase';
 import { env } from '../env';
+import { CAPTCHA_ERROR, captchaTokenSchema, type AuthFailureCode } from '../contracts/auth';
 
 export type ActionOk<T extends object = object> = { ok: true } & T;
-export type ActionFail = { ok: false; error: string; fieldErrors?: Record<string, string> };
+export type ActionFail = { ok: false; error: string; fieldErrors?: Record<string, string>; code?: AuthFailureCode };
 export type ActionResult<T extends object = object> = ActionOk<T> | ActionFail;
 
 const GENERIC_SIGNIN = 'Email or password is incorrect.';
@@ -37,6 +38,20 @@ function toObject(input: Input): Record<string, unknown> {
 
 function fail(error: string, fieldErrors?: Record<string, string>): ActionFail {
   return fieldErrors ? { ok: false, error, fieldErrors } : { ok: false, error };
+}
+
+// W3-002 H1: CAPTCHA (Cloudflare Turnstile via Supabase Auth). The widget is shown only when the public site key is set;
+// then a token is required before PRET calls Supabase, so a missing token never counts as a failed password attempt.
+function captchaConfigured(): boolean {
+  return !!env.turnstileSiteKey();
+}
+function captchaFail(): ActionFail {
+  return { ok: false, error: CAPTCHA_ERROR, code: 'captcha' };
+}
+/** true when Supabase Auth rejected the request because of the CAPTCHA (missing / invalid / expired token). */
+function isCaptchaError(error: { message?: string; code?: string } | null | undefined): boolean {
+  if (!error) return false;
+  return error.code === 'captcha_failed' || /captcha/i.test(error.message ?? '');
 }
 
 function invalid(err: z.ZodError): ActionFail {
@@ -90,12 +105,14 @@ async function recordLogin(
 const signInSchema = z.object({
   email: emailSchema,
   password: z.string({ error: 'Enter your password.' }).min(1, 'Enter your password.').max(200),
+  captchaToken: captchaTokenSchema,
 });
 
 export async function signIn(input: Input): Promise<ActionResult> {
   const parsed = signInSchema.safeParse(toObject(input));
   if (!parsed.success) return invalid(parsed.error);
-  const { email, password } = parsed.data;
+  const { email, password, captchaToken } = parsed.data;
+  if (captchaConfigured() && !captchaToken) return captchaFail();
   try {
     const meta = await requestMeta();
 
@@ -120,8 +137,10 @@ export async function signIn(input: Input): Promise<ActionResult> {
     const user = pre;
 
     const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password, options: captchaToken ? { captchaToken } : undefined });
 
+    // A rejected CAPTCHA says nothing about the password: not counted, not logged as a failure.
+    if (error && isCaptchaError(error)) return captchaFail();
     if (error || !data.session) {
       const nowLocked = await withJobTx('auth-signin', async (tx) => {
         if (!user) {
@@ -136,6 +155,9 @@ export async function signIn(input: Input): Promise<ActionResult> {
                    where id = ${user.id}::uuid`.execute(tx);
         await recordLogin(tx, email, user.id, lock ? 'locked' : 'failure', meta);
         if (lock) {
+          // W3-002 H1: every open session of the account ends now (also one obtained directly from Supabase Auth)
+          await sql`update app.app_sessions set ended_at = now(), end_reason = 'locked'
+                     where user_id = ${user.id}::uuid and ended_at is null`.execute(tx);
           // N-52 to the user and every active Super Admin (in-app + email outbox; no sensitive data).
           await sql`select app.notify(${user.id}::uuid, 'N-52', 'Your PRET account was locked after repeated sign-in failures',
                                       null, '/login', false, 'account_locked', '{}'::jsonb)`.execute(tx);
@@ -251,12 +273,14 @@ export async function verifyMfa(input: Input): Promise<ActionResult> {
 // Invitations (ADR-0014): accept → create the Auth user with the chosen password, link it,
 // activate the PRET user, sign in.
 // ---------------------------------------------------------------------------
-const acceptInviteSchema = z.object({ token: inviteTokenSchema, password: passwordSchema });
+const acceptInviteSchema = z.object({ token: inviteTokenSchema, password: passwordSchema, captchaToken: captchaTokenSchema });
 
 export async function acceptInvite(input: Input): Promise<ActionResult> {
   const parsed = acceptInviteSchema.safeParse(toObject(input));
   if (!parsed.success) return invalid(parsed.error);
-  const { token, password } = parsed.data;
+  const { token, password, captchaToken } = parsed.data;
+  // The Auth user is created with the secret key (no CAPTCHA); the token is spent on the sign-in that follows.
+  if (captchaConfigured() && !captchaToken) return captchaFail();
   try {
     const meta = await requestMeta();
     const admin = createSupabaseAdminClient();
@@ -300,7 +324,7 @@ export async function acceptInvite(input: Input): Promise<ActionResult> {
       return fail(INVITE_INVALID, { token: INVITE_INVALID });
     }
 
-    return signIn({ email: invite.login_email, password });
+    return signIn({ email: invite.login_email, password, captchaToken });
   } catch {
     return fail(UNEXPECTED);
   }
@@ -309,12 +333,14 @@ export async function acceptInvite(input: Input): Promise<ActionResult> {
 // ---------------------------------------------------------------------------
 // Password reset (BR-ADM-07): link valid 1 h (Supabase setting); same response either way.
 // ---------------------------------------------------------------------------
-const resetRequestSchema = z.object({ email: emailSchema });
+const resetRequestSchema = z.object({ email: emailSchema, captchaToken: captchaTokenSchema });
 
 export async function requestPasswordReset(input: Input): Promise<ActionResult> {
   const parsed = resetRequestSchema.safeParse(toObject(input));
   if (!parsed.success) return invalid(parsed.error);
-  const { email } = parsed.data;
+  const { email, captchaToken } = parsed.data;
+  // Asked before anything else, for every address alike (no account enumeration).
+  if (captchaConfigured() && !captchaToken) return captchaFail();
   try {
     const meta = await requestMeta();
     const send = await withJobTx('auth-reset', async (tx) => {
@@ -327,7 +353,8 @@ export async function requestPasswordReset(input: Input): Promise<ActionResult> 
     });
     if (send) {
       const supabase = await createSupabaseServerClient();
-      await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${await appOrigin()}/reset-password` });
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${await appOrigin()}/reset-password`, captchaToken });
+      if (isCaptchaError(error)) return captchaFail();
     }
   } catch {
     // Same response whatever happened (no account enumeration).

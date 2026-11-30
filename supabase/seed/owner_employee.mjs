@@ -65,7 +65,8 @@ values ('${OWNER_EMPLOYEE_ID}', ${hex(enc)}, '${check.digits.slice(-4)}', ${hex(
         ${q(env('OWNER_ADDR_LINE1'))}, ${q(env('OWNER_POSTCODE'))}, ${q(env('OWNER_CITY'))}, ${q(env('OWNER_STATE'))}::app.my_state, ${q(env('OWNER_JOIN_DATE'))}::date);
 insert into app.employee_sensitive (employee_id) values ('${OWNER_EMPLOYEE_ID}');
 insert into app.employee_hr_private (employee_id, is_top_of_org) values ('${OWNER_EMPLOYEE_ID}', true);
-insert into app.employee_statutory_profiles (employee_id, socso_no) values ('${OWNER_EMPLOYEE_ID}', '${check.digits}');
+-- W3-002 QA-D-01: socso_no left blank = "same as MyKad" (the MyKad is never copied into a plaintext column)
+insert into app.employee_statutory_profiles (employee_id) values ('${OWNER_EMPLOYEE_ID}');
 insert into app.employee_statutory_employer_flags (employee_id) values ('${OWNER_EMPLOYEE_ID}');
 insert into app.employee_marital_history (employee_id, marital_status, effective_date) values ('${OWNER_EMPLOYEE_ID}', 'single', ${q(env('OWNER_JOIN_DATE'))}::date);
 -- dev only: the seed's sample top of organisation now reports to the owner

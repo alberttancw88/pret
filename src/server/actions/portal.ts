@@ -221,8 +221,10 @@ export async function changePassword(input: Input): Promise<ActionResult<{ messa
     if (pre.locked) return fail(LOCKED);
 
     // 1. re-authenticate (throw-away session)
-    const temp = createSupabaseStatelessClient();
-    const auth = await temp.auth.signInWithPassword({ email: pre.login_email, password: d.currentPassword });
+    // W3-002 H1: with Supabase Auth CAPTCHA on, a secret-key client is not CAPTCHA-checked; otherwise the form's token is used
+    const temp = createSupabaseAdminClient() ?? createSupabaseStatelessClient();
+    const auth = await temp.auth.signInWithPassword({ email: pre.login_email, password: d.currentPassword,
+      options: d.captchaToken ? { captchaToken: d.captchaToken } : undefined });
     if (auth.error || !auth.data.session || auth.data.user?.id !== sub) {
       if (auth.data.session) await temp.auth.signOut({ scope: 'local' }).catch(() => undefined);
       const lock = await withJobTx('auth-password', async (tx) => {

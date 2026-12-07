@@ -22,7 +22,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import StatusChip from '../StatusChip';
 import MoneyText from '../MoneyText';
-import KpiTile, { DashboardSection, GRID3_SX, GRID_SX } from './KpiTile';
+import KpiTile, { DashboardSection, GRID3_SX, GRID_SX, PASTEL_ORDER } from './KpiTile';
 import { formatDate, formatDateTime } from '@/lib/format';
 import ErrorState from '../ErrorState';
 import type { ToneName } from '@/theme/augment';
@@ -30,6 +30,9 @@ import type { AdminDashboard, DashboardAlert, DashboardClaimPeriod } from '@/ser
 import { fetchAdminDashboard } from '@/server/actions/reports';
 import { useToast } from '../ToastProvider';
 import { isStatusValue } from '../StatusChip';
+
+// Albert's review (30/11/2026): dashboard tiles use the same pastel style as the Employees list.
+const pastel = (i: number) => ({ variant: 'pastel' as const, hue: PASTEL_ORDER[i % PASTEL_ORDER.length] });
 
 /** R1 data — the contract type from getAdminDashboard / fetchAdminDashboard (W2-007, live). */
 export type AdminDashboardData = AdminDashboard;
@@ -96,19 +99,19 @@ export default function AdminDashboard({ data: initial, preview }: { data: Admin
         }
       >
         <Box sx={GRID_SX}>
-          <KpiTile label="Active headcount" {...tile(hr.headcount)} tone="violet" href="/employees" />
-          <KpiTile label="On leave today" {...tile(hr.onLeaveToday)} tone="info" href="/reports/whos-on-leave" />
-          <KpiTile
+          <KpiTile {...pastel(0)} label="Active headcount" {...tile(hr.headcount)} tone="violet" href="/employees" />
+          <KpiTile {...pastel(1)} label="On leave today" {...tile(hr.onLeaveToday)} tone="info" href="/reports/whos-on-leave" />
+          <KpiTile {...pastel(2)}
             label="Pending leave approvals"
             {...tile(hr.pendingLeave)}
             secondary={hr.pendingLeaveAdmin !== null ? `(${hr.pendingLeaveAdmin} at Admin level)` : undefined}
             tone={amberIf(hr.pendingLeave)}
             href="/approvals?tab=leave"
           />
-          <KpiTile label="Probation ending ≤ 30 days" {...tile(hr.probationDue)} tone={amberIf(hr.probationDue)} href="/reports/probation-due" />
-          <KpiTile label="Missing payroll data" {...tile(hr.missingPayroll)} tone={amberIf(hr.missingPayroll)} href="/reports/data-completeness?incompleteOnly=true" />
-          <KpiTile label="Change requests" {...tile(hr.changeRequests)} tone={amberIf(hr.changeRequests)} href="/employees/change-requests" />
-          <KpiTile
+          <KpiTile {...pastel(3)} label="Probation ending ≤ 30 days" {...tile(hr.probationDue)} tone={amberIf(hr.probationDue)} href="/reports/probation-due" />
+          <KpiTile {...pastel(4)} label="Missing payroll data" {...tile(hr.missingPayroll)} tone={amberIf(hr.missingPayroll)} href="/reports/data-completeness?incompleteOnly=true" />
+          <KpiTile {...pastel(5)} label="Change requests" {...tile(hr.changeRequests)} tone={amberIf(hr.changeRequests)} href="/employees/change-requests" />
+          <KpiTile {...pastel(6)}
             label={`PH calendar ${hr.phYear}`}
             tone={hr.phStatus === 'Published' ? 'success' : 'warning'}
             href="/organisation/holidays"
@@ -195,10 +198,10 @@ export default function AdminDashboard({ data: initial, preview }: { data: Admin
               {formatDate(claims.periodFrom)} – {formatDate(claims.periodTo)}
             </Typography>
             <Box sx={GRID_SX}>
-              <KpiTile loading={loadingClaims} label="Submitted" value={claims.submitted} tone={amberIf(claims.submitted)} href={`/claims?statuses=submitted&submittedFrom=${claims.periodFrom}&submittedTo=${claims.periodTo}`} />
-              <KpiTile loading={loadingClaims} label="Approved (not disbursed)" value={claims.approvedNotDisbursed} tone="info" href={`/claims?statuses=approved&submittedFrom=${claims.periodFrom}&submittedTo=${claims.periodTo}`} />
-              <KpiTile loading={loadingClaims} label="Disbursed" value={claims.disbursed} tone="success" href={`/claims?statuses=disbursed&submittedFrom=${claims.periodFrom}&submittedTo=${claims.periodTo}`} />
-              <KpiTile loading={loadingClaims} label="Rejected" value={claims.rejected} tone="grey" href={`/claims?statuses=rejected&submittedFrom=${claims.periodFrom}&submittedTo=${claims.periodTo}`} />
+              <KpiTile {...pastel(7)} loading={loadingClaims} label="Submitted" value={claims.submitted} tone={amberIf(claims.submitted)} href={`/claims?statuses=submitted&submittedFrom=${claims.periodFrom}&submittedTo=${claims.periodTo}`} />
+              <KpiTile {...pastel(8)} loading={loadingClaims} label="Approved (not disbursed)" value={claims.approvedNotDisbursed} tone="info" href={`/claims?statuses=approved&submittedFrom=${claims.periodFrom}&submittedTo=${claims.periodTo}`} />
+              <KpiTile {...pastel(9)} loading={loadingClaims} label="Disbursed" value={claims.disbursed} tone="success" href={`/claims?statuses=disbursed&submittedFrom=${claims.periodFrom}&submittedTo=${claims.periodTo}`} />
+              <KpiTile {...pastel(10)} loading={loadingClaims} label="Rejected" value={claims.rejected} tone="grey" href={`/claims?statuses=rejected&submittedFrom=${claims.periodFrom}&submittedTo=${claims.periodTo}`} />
             </Box>
 
             <Card sx={{ mt: 2 }}>
@@ -226,14 +229,14 @@ export default function AdminDashboard({ data: initial, preview }: { data: Admin
             </Card>
 
             <Box sx={{ mt: 2, ...GRID3_SX }}>
-              <KpiTile
+              <KpiTile {...pastel(11)}
                 label="Awaiting approval"
                 value={claims.awaiting.count}
                 secondary={<MoneyText amount={claims.awaiting.amount} />}
                 tone={amberIf(claims.awaiting.count)}
                 href="/approvals?tab=claims"
               />
-              <KpiTile
+              <KpiTile {...pastel(12)}
                 label="Approved not disbursed"
                 value={claims.approvedNd.count}
                 secondary={<MoneyText amount={claims.approvedNd.amount} />}
@@ -249,7 +252,7 @@ export default function AdminDashboard({ data: initial, preview }: { data: Admin
                 }
               />
               {claims.batch ? (
-                <KpiTile label="Current month-end batch" tone={BATCH_TONE[claims.batch.statusLabel] ?? 'grey'}>
+                <KpiTile {...pastel(13)} label="Current month-end batch" tone={BATCH_TONE[claims.batch.statusLabel] ?? 'grey'}>
                   <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
                     <Link component={NextLink} href={claims.batch.href} className="pret-tnum">
                       {claims.batch.batchNo}
@@ -262,7 +265,7 @@ export default function AdminDashboard({ data: initial, preview }: { data: Admin
                   </Typography>
                 </KpiTile>
               ) : (
-                <KpiTile label="Current month-end batch" tone="grey" href="/claims/batches" subLine="No open batch" />
+                <KpiTile {...pastel(14)} label="Current month-end batch" tone="grey" href="/claims/batches" subLine="No open batch" />
               )}
             </Box>
           </>

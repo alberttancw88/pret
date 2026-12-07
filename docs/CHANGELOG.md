@@ -9,6 +9,11 @@ Convention: `PATCH` bumps per commit · `MINOR` bump at each wave/gate milestone
 
 ## [Unreleased]
 
+## [0.2.16] — 2026-12-07 — Dashboard KPI cards restyled
+### Changed
+- Admin Dashboard: all KPI cards (HR and Claims) use the pastel card style of the All Employees
+  strip (lavender, sky, peach, mint in turn), at Albert's request.
+
 ## [0.2.15] — 2026-11-30 — W3-001 GATE 3 review + W3-002 fix round
 ### Added
 - GATE 3 review pack (`docs/gate-3-review.md`), QA test plan, click-through checklist and sign-off

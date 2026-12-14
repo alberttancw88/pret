@@ -143,7 +143,7 @@ Legend for the Role column: EMP, MGR, ADM, SA. Seed facts used (from `supabase/s
 | 3.11 | D | `/employees/SMP-03` Employment | Change the manager so a reporting loop would result (set SMP-03's manager to its own reportee) | Refused: loop / own manager rule | |
 | 3.12 | D | `/employees/change-requests` | Open SMP-04's pending bank change request (from step 1.51) | Review page shows before/after, account masked unless revealed; APPROVE / REJECT | |
 | 3.13 | D | `/employees/change-requests/{no}` | Approve a change request raised by ADM themselves (create one as SMP-01 first via `/my/profile/change-requests/new`) | No approve control for own request | |
-| 3.14 | D | `/employees/bulk-update` | Download template, upload a CSV with one invalid row, then valid | Preview shows row-level errors; commit applies valid rows only; **CLEANUP** by reverting the field | |
+| 3.14 | D | `/employees/bulk-update` | Download template, upload a CSV with one invalid row, then valid | Preview shows row-level errors; COMMIT is disabled until there are 0 errors (all or none — US-EMP-022); fix the file, commit; **CLEANUP** by reverting the field | |
 | 3.15 | D | `/leave/applications` | View | All applications; MC filter; bulk approve/decline; search/filter/pagination/CSV | |
 | 3.16 | D | `/leave/apply-on-behalf` | Apply AL for SMP-05 with reason < 10 chars | Blocked: reason ≥ 10 chars | |
 | 3.17 | D | same | Apply Sick Leave on behalf for SMP-05 dated 10 days back | Allowed for Admin, flagged back-dated | |

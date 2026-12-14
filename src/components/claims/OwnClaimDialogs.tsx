@@ -59,8 +59,11 @@ export function SubmitClaimDialog({
   target,
   onClose,
   onSubmitted,
+  onBehalf = false,
 }: {
   target: { claimId: string; claimNo: string; version?: number; editHref?: string } | null;
+  /** submitted by an Admin on behalf — the approver is the employee's manager, and the submitter cannot decide it */
+  onBehalf?: boolean;
   onClose: () => void;
   onSubmitted?: (r: SubmitClaimResult) => void;
 }) {
@@ -130,7 +133,13 @@ export function SubmitClaimDialog({
           {error}
         </Alert>
       )}
-      {!result && <Typography>The claim goes to your manager or an Admin for approval. You can withdraw it until it is decided.</Typography>}
+      {!result && (
+        <Typography>
+          {onBehalf
+            ? "The claim goes to the employee's manager or another Admin for approval — you cannot decide a claim you entered on behalf."
+            : 'The claim goes to your manager or an Admin for approval. You can withdraw it until it is decided.'}
+        </Typography>
+      )}
       {result && <IssueSummary issues={result.issues} />}
       {result?.needsAcknowledgement && blocks.length === 0 && (
         <FormControlLabel sx={{ mt: 1 }} control={<Checkbox checked={ack} onChange={(e) => setAck(e.target.checked)} />} label="I understand — my approver will see these flags." />

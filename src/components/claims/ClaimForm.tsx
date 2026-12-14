@@ -39,7 +39,7 @@ import { useToast } from '../ToastProvider';
 import { formatDate } from '@/lib/format';
 import { useIdempotencyKey, PanelRow } from '../leave/common';
 import type { PickedPerson } from '../leave/pickers';
-import { ClaimEmployeePicker, ClaimStatusChip, LimitChip } from './common';
+import { ClaimEmployeePicker, ClaimStatusChip, LimitChip, statusText } from './common';
 import LineEditor, { emptyLine, lineAmount, lineInput, newLineKey, type LineDraft } from './LineEditor';
 import OwnClaimDialogs, { SubmitClaimDialog, type OwnClaimTarget } from './OwnClaimDialogs';
 
@@ -362,7 +362,7 @@ export default function ClaimForm({
               <FormGrid>
                 {mode === 'behalf' && (
                   <FullRow>
-                    <ClaimEmployeePicker label="Employee" required value={employee ?? { id: form.employee.id, employeeNo: form.employee.employeeNo, name: form.employee.name }} onChange={(p) => void pickEmployee(p)} disabled={Boolean(claimId)} helper={`${form.employee.department} · ${form.employee.status}`} />
+                    <ClaimEmployeePicker label="Employee" required value={employee ?? { id: form.employee.id, employeeNo: form.employee.employeeNo, name: form.employee.name }} onChange={(p) => void pickEmployee(p)} disabled={Boolean(claimId)} helper={[form.employee.department, statusText(form.employee.status)].filter(Boolean).join(' · ')} />
                   </FullRow>
                 )}
                 <FullRow>
@@ -525,6 +525,7 @@ export default function ClaimForm({
       </Menu>
       <SubmitClaimDialog
         target={submitTarget ? { ...submitTarget } : null}
+        onBehalf={mode === 'behalf'}
         onClose={() => setSubmitTarget(null)}
         onSubmitted={(r) => {
           clearStored();

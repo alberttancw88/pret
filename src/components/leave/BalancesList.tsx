@@ -218,7 +218,7 @@ export default function BalancesList({ data, params, options, scope }: { data: B
       itemName={{ singular: 'employee', plural: 'employees' }}
       filters={[
         <KeywordField key="q" value={d.q} onChange={(v) => set('q', v)} hint="Employee no. or name." />,
-        <DateFilter key="as" label="As at date *" value={d.asAt} onChange={(v) => set('asAt', v)} />,
+        <DateFilter key="as" label="As at date *" value={d.asAt || data?.asAt || ''} onChange={(v) => set('asAt', v)} />,
         <MultiSelectFilter key="dp" label="Department" value={d.departmentIds} onChange={(v) => set('departmentIds', v)} options={options.departments.map((x) => ({ value: x.id, label: x.label }))} />,
         <MultiSelectFilter key="lc" label="Work location" value={d.locationIds} onChange={(v) => set('locationIds', v)} options={options.locations.map((x) => ({ value: x.id, label: x.label }))} />,
         <MultiSelectFilter key="t" label="Leave type (default AL, SL, RL)" value={d.leaveTypeIds} onChange={(v) => set('leaveTypeIds', v)} options={options.types.map((t) => ({ value: t.id, label: t.name }))} />,

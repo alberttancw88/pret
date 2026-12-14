@@ -9,6 +9,20 @@ Convention: `PATCH` bumps per commit · `MINOR` bump at each wave/gate milestone
 
 ## [Unreleased]
 
+## [0.2.19] — 2026-12-14 — W3-005 remaining click-through steps and fixes
+### Fixed
+- Claims (CT-D-15): a line dated past the 60-day deadline now saves with a warning instead of being blocked,
+  so an Admin can apply the late-submission override; submit stays blocked until the override is applied
+  (BR-CLM-10 is a submit-time rule). Future dates and dates after the last working day still block the save.
+- On-behalf claim form shows the employee status label ("On Probation"), not the raw code (CT-D-16).
+- On-behalf submit dialog says the claim goes to the employee's manager or another Admin (CT-D-17).
+- Leave balances: the As-at date box shows the default date; CSV name no longer repeats the date (CT-D-18).
+### Changed
+- QA docs: remaining EMP / ADM / cross-role click-through steps recorded (14 pass, 1 partial, 1 left for
+  Albert); checklist 3.14 corrected to all-or-none bulk update (US-EMP-022).
+### Added
+- `tests/unit/w3-005-click-through-rest.test.mjs` (5 regression checks).
+
 ## [0.2.18] — 2026-12-14 — Click-through retest recorded
 ### Changed
 - QA docs: employee and manager retests of the fixed steps (0.7, 1.7, 2.6, 2.14) pass on v0.2.17.

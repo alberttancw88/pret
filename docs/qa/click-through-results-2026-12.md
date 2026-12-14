@@ -162,3 +162,29 @@ Data changes in pret-dev from ADM run: CR-2026-00001 approved (SMP-04 bank •�
 - CT-D-13 (Medium) Claims KPI totals include Withdrawn and Rejected claims (/claims RM 610.90; dashboard "this month" RM 20.00 with all counts 0).
 - CT-D-14 (Low) /leave/ledger page missing (checklist 3.21) — confirm whether a ledger screen is in scope.
 - Observations (Low): stale "Claims arrive with W2-005" text; "Approve 1 selected claims"; "End now" text on a not-yet-started delegation; Save-bands confirm before statutory refusal; a11y tab names "Release 1.1"; on-behalf applicant offered "Approve as Admin (override)" (maker-checker question).
+
+## Remaining steps run 14/12/2026 (v0.2.18 build, then rebuilt with W3-005 fixes)
+
+EMP (SMP-04)
+- 1.6 PASS — My leave CSV: only SMP-04's 2 rows (LV-2026-00007, LV-2026-00003), dates dd/mm/yyyy
+- 1.27 PASS — Maternity Leave offered (98 consecutive days); start 04/01/2027 → end 11/04/2027 auto, read-only. Not submitted.
+
+ADM (SMP-01)
+- 3.4 PASS — filtered export (q=Sample, 8 rows); 16 columns, no MyKad, bank, religion, OKU or family columns; join date dd/mm/yyyy
+- 3.7 PASS — SMP-08 bank edited to synthetic ••••0088; holder-name mismatch warning, save blocked until "Continue anyway"; proof required; saved masked, history row added, notice that the employee and SA are notified
+- 3.13 PASS — CR-2026-00002 (SMP-01's own legal-name request) shows "You can't decide your own request", no decide buttons. CLEANUP: CR-2026-00002 cancelled by SMP-01
+- 3.14 PASS (checklist corrected) — row-level errors shown, error report CSV downloads; with any error COMMIT is disabled ("All or none are applied" — US-EMP-022 AC, WF E14). Valid-only file committed (SMP-07 position → SMPADM) and CLEANUP reverted to SMPENG (2 job-history rows on SMP-07)
+- 3.18 PASS — grouped by department, Entitled − Taken − Pending = Available on every row, CSV correct. Found CT-D-18 (as-at box blank; CSV name had the date twice) — fixed
+- 3.28 PASS — CL-2026-00008 for SMP-08 (RM 25.50) created and submitted on behalf; "another approver must decide", no approve button. Left Submitted for the SA run. Found CT-D-16 (raw "on_probation") and CT-D-17 ("goes to your manager") — fixed
+- 3.29 FAIL → fixed → PASS — CT-D-15: the line form refused to save a line older than 60 days, so no late line could exist and the override screen was unreachable. After the fix: SMP-06 draft CL-2026-00009 saved with the warning; submit blocked "Line 1: Older than 60 days — Admin override required"; override reason < 10 chars refused; override applied, listed, line shows "Late (override)". CL-2026-00009 left as an unsubmitted draft
+- 3.37 PARTIAL — company holiday 24/12/2026 added (All states required) and deleted. Recount N-06 not testable: the 2026 calendar is an empty draft (nothing published)
+- 3.42 PASS — invite form: role fixed to Employee, "External administrator" disabled. Not sent (would create a login)
+- 3.49 NOT RUN (Albert) — publishing cannot be undone and notifies every user; publish with the real wording
+- 3.54 PASS — /employees sort by full name asc/desc correct; rows per page 10/25/50/100; CLEAR resets search, keeps sort/rows
+- 3.55 PASS (content) — every CSV captured: dd/mm/yyyy, money 2 dp, no MyKad/bank in lists, correct headers; CSVs carry a UTF-8 BOM. Not opened in Excel
+
+Cross-role
+- 5.3 PASS — data-export request 14/12/2026 12:39 = Malaysia time (PC is in Asia/Kuala_Lumpur, so no difference to record)
+- 5.5 PASS — Save with the network failing (fetch rejected): "Something went wrong. Your preferences were not saved.", no crash page
+
+Data changes in pret-dev (14/12): SMP-08 bank → ••••0088 holder "SAMPLE PERSON OTHER" (synthetic); CR-2026-00002 created+cancelled; SMP-07 position changed+reverted; CL-2026-00008 submitted on behalf (pending); CL-2026-00009 New draft with a late override; holiday added+deleted; SMP-01 data-export file generated (not downloaded).

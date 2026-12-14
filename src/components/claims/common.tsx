@@ -55,7 +55,7 @@ import type { LeaveUploadOutcome } from '../leave/upload';
 import type { PickedPerson } from '../leave/pickers';
 import { EMPLOYMENT_STATUS_LABELS } from '@/server/contracts/employees';
 /** "on_probation" → "On probation" (CT-D-09). */
-const statusText = (s: string | null | undefined) => (s ? (EMPLOYMENT_STATUS_LABELS as Record<string, string>)[s] ?? s : null);
+export const statusText = (s: string | null | undefined) => (s ? (EMPLOYMENT_STATUS_LABELS as Record<string, string>)[s] ?? s : null);
 
 export const claimStatusText = (s: ClaimStatus) => CLAIM_STATUS_LABELS[s];
 export const CLAIM_STATUS_OPTIONS: Option[] = CLAIM_STATUSES.map((s) => ({ value: s, label: CLAIM_STATUS_LABELS[s] }));

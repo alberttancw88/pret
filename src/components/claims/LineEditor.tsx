@@ -305,9 +305,15 @@ export default function LineEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, ready, cat?.id, l.transactionDate, l.amountInclSst, l.distanceKm, l.receiptNo, l.myinvoisUuid, l.merchant, retry]);
 
+  // CT-D-15: a line older than the submission deadline may be SAVED (the claim stays New) — BR-CLM-10 is a
+  // submit rule (WF portal §SAVE). Saving it is what lets an Admin apply the late-submission override (C4).
+  // Other date blocks (future date, after the last working day) still stop the save.
+  const deadlineFail = !!l.check && !l.check.deadline.ok && !l.check.deadline.lateOverride;
+  const lateNoOverride = deadlineFail && !!l.transactionDate && l.transactionDate < form.earliestTransactionDate;
+  const dateBlock = deadlineFail && !lateNoOverride ? l.check!.deadline.message ?? 'Check the date of transaction.' : null;
   const save = (addAnother: boolean) => {
     const e = validateLine(l, cat);
-    if (l.check && !l.check.deadline.ok && !l.check.deadline.lateOverride) e.transactionDate = l.check.deadline.message ?? 'Older than the submission deadline — Admin override required.';
+    if (dateBlock) e.transactionDate = dateBlock;
     setErrors(e);
     if (Object.keys(e).length) return;
     onSave({ ...l, amountInclSst: r.mileage ? lineAmount(l, cat) ?? '' : l.amountInclSst }, addAnother);
@@ -357,7 +363,7 @@ export default function LineEditor({
           value={l.transactionDate}
           onChange={(v) => set({ transactionDate: v })}
           maxDate={form.latestTransactionDate}
-          error={errors.transactionDate ?? (l.check && !l.check.deadline.ok && !l.check.deadline.lateOverride ? l.check.deadline.message ?? undefined : undefined)}
+          error={errors.transactionDate ?? dateBlock ?? undefined}
           helper={l.check?.deadline.lateOverride ? 'Late (override) — an Admin allowed this date.' : `Within ${form.deadlineDays} days (from ${form.earliestTransactionDate.split('-').reverse().join('/')}).`}
         />
         {r.dependants && form.dependants.length > 0 ? (
@@ -472,6 +478,12 @@ export default function LineEditor({
               {l.check.duplicate && (
                 <Typography variant="body2" sx={{ color: 'warning.main' }}>
                   ⚠ Possible duplicate: {l.check.duplicate}. Your approver will see this flag.
+                </Typography>
+              )}
+              {lateNoOverride && (
+                <Typography variant="body2" sx={{ color: 'warning.main' }} role="status">
+                  ⚠ {l.check.deadline.message ?? `Older than ${form.deadlineDays} days — Admin override required`}. You can save this line, but the claim
+                  can only be submitted after an Admin applies a late-submission override.
                 </Typography>
               )}
               {l.check.deadline.lateOverride && (

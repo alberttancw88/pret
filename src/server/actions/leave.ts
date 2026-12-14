@@ -562,7 +562,7 @@ export async function exportBalancesCsv(params: Input): Promise<ActionResult<Csv
   return runAction(TEAM, balanceListParamsSchema, params, async (p, { ctx }) => withUserTx(ctx, async (tx) => {
     const list = await balanceListFor(tx, p, true);
     await exported(tx, 'leave_balances', list.rows.length, list.rows.map((r) => r.employee.id));
-    const headers = ['Employee no.', 'Employee', 'Department', 'Months of service', ...list.types.flatMap((t) => [`${t.code} entitled`, `${t.code} taken`, `${t.code} pending`, `${t.code} available`])];
+    const headers = ['Employee no.', 'Employee', 'Department', 'Months of service', ...list.types.flatMap((t) => [`${t.code} entitled to date`, `${t.code} taken`, `${t.code} pending`, `${t.code} available`])];
     return csvFile(`leave-balances-${list.asAt}`, headers, list.rows.map((r) => [r.employee.employeeNo, r.employee.name, r.department.label, r.monthsOfService,
       ...list.types.flatMap((t) => { const c = r.cells[t.id]; return [c?.entitled, c?.taken, c?.pending, c?.available]; })]));
   }));

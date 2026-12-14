@@ -53,6 +53,9 @@ import { MAX_UPLOAD_BYTES, putToSignedUrl } from '@/lib/upload';
 import type { Option } from '../forms/fields';
 import type { LeaveUploadOutcome } from '../leave/upload';
 import type { PickedPerson } from '../leave/pickers';
+import { EMPLOYMENT_STATUS_LABELS } from '@/server/contracts/employees';
+/** "on_probation" → "On probation" (CT-D-09). */
+const statusText = (s: string | null | undefined) => (s ? (EMPLOYMENT_STATUS_LABELS as Record<string, string>)[s] ?? s : null);
 
 export const claimStatusText = (s: ClaimStatus) => CLAIM_STATUS_LABELS[s];
 export const CLAIM_STATUS_OPTIONS: Option[] = CLAIM_STATUSES.map((s) => ({ value: s, label: CLAIM_STATUS_LABELS[s] }));
@@ -343,7 +346,7 @@ export function ClaimEmployeePicker({
       let rows: PickedPerson[] = [];
       try {
         const res = await searchClaimEmployees({ q: input.trim() || undefined, limit: 20 });
-        if (res.ok) rows = res.rows.map((r: ClaimEmployeeOption) => ({ id: r.id, employeeNo: r.employeeNo, name: r.name, detail: [r.department, r.status].filter(Boolean).join(' · '), tag: r.note }));
+        if (res.ok) rows = res.rows.map((r: ClaimEmployeeOption) => ({ id: r.id, employeeNo: r.employeeNo, name: r.name, detail: [r.department, statusText(r.status)].filter(Boolean).join(' · '), tag: r.note }));
       } catch {
         rows = [];
       }

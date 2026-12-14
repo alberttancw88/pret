@@ -4,6 +4,7 @@ import { claimOpenItems, openClaimsFor, teamMemberClaims } from './claims';
 import type { CurrentUser, Role } from '../auth/current-user';
 import { logDenied, logRecordOpen, writeAccess } from '../audit';
 import { fieldCrypto } from '../crypto';
+import { formatDate } from '@/lib/format/date';
 import { signedPhotoUrls } from '../storage';
 import { authorize, hasRole, iso, likeTerm, resolveNames, stamps } from '../lib/action-helpers';
 import { parseParams, EXPORT_LIMIT } from './org';
@@ -13,6 +14,7 @@ import {
   employeeOptionsSchema, myDocumentListParamsSchema, myTeamParamsSchema, separationPreviewSchema,
   ACTIVE_STATUSES, CR_CATEGORY_LABELS, DOCUMENT_CATEGORY_LABELS, HR_ONLY_DOCUMENT_CATEGORIES, JOB_CHANGE_TYPE_LABELS,
   MY_STATE_LABELS, STUDY_PCB_CATEGORIES,
+  BANK_ACCOUNT_TYPE_LABELS, PAYMENT_METHOD_LABELS,
   ageOn, formatMykad, maskAccount, maskMykad,
   type ActivityEventType, type ActivityParams, type ActivityRow, type Address, type BankAccountView, type ChangeRequestDetail,
   type ChangeRequestFormOptions, type ChangeRequestItemView, type ChangeRequestListParams, type ChangeRequestRow, type ChildCounts, type ChildView, type Completeness,
@@ -518,7 +520,8 @@ async function buildAdminProfile(tx: Tx, user: CurrentUser, accessToken: string,
   const leaveOpen = (await sql<{ l: number; c: number }>`select
       (select count(*)::int from app.leave_applications where employee_id = ${e.id}::uuid and status in ('pending','cancellation_pending')) as l,
       (select count(*)::int from app.replacement_credits where employee_id = ${e.id}::uuid and status = 'pending') as c`.execute(tx)).rows.map((x) => ({ pendingLeave: x.l, pendingCredits: x.c }))[0]!;
-  const leaveSnapshot = (await sql<{ id: string; code: string; name: string; available: string }>`select t.id, t.code, t.name, s.available
+  const leaveSnapshot = (await sql<{ id: string; code: string; name: string; available: string }>`select t.id, t.code, t.name,
+         app.leave_balance_view(s.employee_id, t.id, s.leave_year, ${today}::date) ->> 'available' as available -- same figure as every balance screen (CT-D-10)
       from app.leave_balance_summary s join app.leave_types t on t.id = s.leave_type_id
      where s.employee_id = ${e.id}::uuid and s.leave_year = extract(year from app.today_myt())::int and t.is_active and t.visible_to_employees
        and t.entitlement_method in ('annual_banded','earned_credits','no_entitlement') order by t.display_order`.execute(tx)).rows
@@ -1191,14 +1194,36 @@ export async function changeRequestDetail(tx: Tx, crNo: string, own: boolean, is
     }
   }
   const sensitive = (f: string) => ['nric', 'account_no', 'asnb_account_no'].includes(f);
-  const itemViews: ChangeRequestItemView[] = items.rows.map((i) => ({
-    id: i.id, field: i.field_name, label: i.field_label ?? fieldLabel(i.field_name), op: i.op, group: i.group_label,
-    currentDisplay: i.current_display,
-    requestedDisplay: i.op === 'remove' ? 'Remove' : sensitive(i.field_name)
+  // Human-readable values (CT-D-09): bank names instead of ids, labels instead of codes, Yes/No, dd/mm/yyyy.
+  const bankIds = items.rows.filter((i) => i.field_name === 'bank_id' && typeof i.new_value === 'string').map((i) => i.new_value as string);
+  const banks = new Map(bankIds.length ? (await sql<{ id: string; name: string }>`select id, name from app.banks where id = any(${bankIds}::uuid[])`.execute(tx)).rows.map((b) => [b.id, b.name]) : []);
+  const CODE_LABELS: Record<string, Record<string, string>> = { payment_method: PAYMENT_METHOD_LABELS, account_type: BANK_ACCOUNT_TYPE_LABELS };
+  const show = (field: string, v: unknown): string | null => {
+    if (v == null || v === '') return null;
+    if (typeof v === 'boolean' || v === 'true' || v === 'false') return v === true || v === 'true' ? 'Yes' : 'No';
+    const t = typeof v === 'string' ? v : JSON.stringify(v);
+    if (field === 'bank_id') return banks.get(t) ?? t;
+    if (CODE_LABELS[field]?.[t]) return CODE_LABELS[field][t];
+    if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return formatDate(t);
+    return t;
+  };
+  const TABLE_NOUN: Record<string, string> = { employee_bank_accounts: 'New bank account' };
+  const itemViews: ChangeRequestItemView[] = items.rows.map((i) => {
+    const requestedDisplay = i.op === 'remove' ? 'Remove' : sensitive(i.field_name)
       ? (i.field_name === 'nric' ? maskMykad(i.new_value_last4) : maskAccount(i.new_value_last4))
-      : i.new_value == null ? null : typeof i.new_value === 'string' ? i.new_value : JSON.stringify(i.new_value),
-    isSensitive: sensitive(i.field_name), validation: { ok: true, message: null },
-  }));
+      : show(i.field_name, i.new_value);
+    return {
+      id: i.id, field: i.field_name,
+      label: (i.field_label ?? fieldLabel(i.field_name)).replace(/\s*\([^)]*\)$/, (m) => (i.field_name === 'bank_id' ? '' : m)),
+      op: i.op, group: i.group_label ?? (i.op === 'insert' ? TABLE_NOUN[i.target_table] ?? null : null),
+      currentDisplay: CODE_LABELS[i.field_name]?.[i.current_display ?? ''] ?? i.current_display,
+      requestedDisplay, isSensitive: sensitive(i.field_name), validation: { ok: true, message: null },
+    };
+  })
+    // a field whose requested value equals the current one is not a change (sensitive values are always shown)
+    .filter((v) => v.isSensitive || v.op === 'remove' || v.currentDisplay !== v.requestedDisplay)
+    // an unticked acknowledgement ("Holder name differs: No") carries no information
+    .filter((v) => !(v.field === 'holder_name_mismatch_ack' && v.requestedDisplay === 'No'));
   const isOwnCr = r.employee_id === me;
   return {
     ...mapCr(r, names, me), items: itemViews,

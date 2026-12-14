@@ -371,7 +371,7 @@ export async function claimDetail(tx: Tx, claimNo: string): Promise<ClaimDetail 
       outcome: c.reject_reason ? 'rejected' : 'approved' } : null,
     cancellation: c.cancelled_at ? { byName: c.cancelled_by ? names.get(c.cancelled_by) ?? '' : '', at: iso(c.cancelled_at)!, reason: c.cancel_reason } : null,
     disbursement, lines: lineViews, trail, task,
-    waitingFor: open ? `Waiting for ${open.approverName}` : null,
+    waitingFor: open ? open.approverName : null,   // name only; the screens add "Waiting for" (CT-D-06)
     waitingWorkingDays: open ? weekdaysBetween(mytDate(open.createdAt), today) : null,
     alreadyDecided: !open && decided?.decidedByName ? { byName: decided.decidedByName, at: decided.decidedAt ?? '' } : null,
     utilisation: util,
@@ -475,7 +475,10 @@ export async function claimListPage(tx: Tx, params: ClaimListParams, all: boolea
       left join app.disbursement_batches b on b.id = c.disbursement_batch_id`;
   const k = (await sql<R>`select count(*) filter (where c.status = 'submitted')::int as s, count(*) filter (where c.status = 'approved')::int as a,
       count(*) filter (where c.status = 'disbursed')::int as dd, count(*) filter (where c.status = 'rejected')::int as r,
-      coalesce(sum(c.total_excl_sst), 0) as ex, coalesce(sum(c.total_sst), 0) as sst, coalesce(sum(c.total_amount), 0) as tot from ${from} where ${where}`.execute(tx)).rows[0]!;
+      -- money totals cover live claims only: withdrawn / rejected / draft amounts are never payable (CT-D-13)
+      coalesce(sum(c.total_excl_sst) filter (where c.status in ('submitted','approved','disbursed')), 0) as ex,
+      coalesce(sum(c.total_sst) filter (where c.status in ('submitted','approved','disbursed')), 0) as sst,
+      coalesce(sum(c.total_amount) filter (where c.status in ('submitted','approved','disbursed')), 0) as tot from ${from} where ${where}`.execute(tx)).rows[0]!;
   const kpis: ClaimKpis = { submitted: k.s, approvedNotDisbursed: k.a, disbursed: k.dd, rejected: k.r, totalExclSst: m2(k.ex), totalSst: m2(k.sst), total: m2(k.tot) };
   const limit = all ? EXPORT_LIMIT : p.pageSize; const offset = all ? 0 : (p.page - 1) * p.pageSize;
   const base = { page: all ? 1 : p.page, pageSize: all ? EXPORT_LIMIT : p.pageSize };

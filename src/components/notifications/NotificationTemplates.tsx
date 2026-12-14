@@ -25,6 +25,8 @@ export default function NotificationTemplates({ rows }: { rows: NotificationTemp
   const columns: ListColumn<NotificationTemplateRow>[] = [
     { key: 'event', header: 'Event id', value: (r) => r.eventCode },
     { key: 'name', header: 'Event', minWidth: 220, value: (r) => r.eventName },
+    // N-06 / N-14 have two templates each — the template name tells the rows apart (CT-D-12)
+    { key: 'template', header: 'Template', minWidth: 180, value: (r) => r.templateCode.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) },
     { key: 'recipients', header: 'Recipients', sortable: false, priority: 'low', minWidth: 180, value: (r) => r.recipients },
     { key: 'email', header: 'Email', align: 'center', sortable: false, value: (r) => tick(r.email) },
     { key: 'inApp', header: 'In-app', align: 'center', sortable: false, value: (r) => tick(r.inApp) },

@@ -6,10 +6,10 @@ import NotificationTemplates from '@/components/notifications/NotificationTempla
 export const metadata: Metadata = { title: 'Notification templates' };
 export const dynamic = 'force-dynamic';
 
-// A16 · S-AC-13 · /notifications/templates — ADM / SA can list and view; only SA edits (detail page and Server Actions).
+// A16 · S-AC-13 · /notifications/templates — Super Admin only (list, view, edit); CT-D-12.
 // Search / filter / paging run in the browser over the full list (≈ 50 events, no personal data).
 export default async function NotificationTemplatesPage() {
-  await requireUser(['ADM', 'SA']);
+  await requireUser(['SA']);
   const rows = await listNotificationTemplates({});
   return <NotificationTemplates rows={rows} />;
 }

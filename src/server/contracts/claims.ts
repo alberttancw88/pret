@@ -548,7 +548,7 @@ export type ClaimDetail = {
   trail: ApprovalTrailRow[];
   /** open approval task (P29 APPROVE / REJECT via decideTask) */
   task: TaskActionability | null;
-  /** "Waiting for Ben Lee or any Admin" */
+  /** approver name(s), e.g. "Ben Lee or any Admin" — screens prefix "Waiting for" */
   waitingFor: string | null;
   waitingWorkingDays: number | null;
   alreadyDecided: { byName: string; at: string } | null;

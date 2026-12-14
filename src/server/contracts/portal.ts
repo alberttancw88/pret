@@ -231,6 +231,8 @@ export type AccountSettings = {
   };
   /** BR-ADM-07 — mirrors src/server/auth/policy.ts */
   passwordPolicy: { minLength: number; maxLength: number; rules: string[] };
+  /** sign-in / change-password lockout rule (security_settings) */
+  lockout: { threshold: number; minutes: number };
 };
 
 export const PASSWORD_MIN_LENGTH = 12;

@@ -221,7 +221,7 @@ export function ChangeRequestDetailView({ cr, mode, revealMode, initialDecision 
             rows={cr.items}
             getRowId={(i) => i.id}
             columns={[
-              { key: 'f', header: 'Field', render: (i) => `${i.group ? `${i.group} · ` : ''}${i.label}${i.op === 'insert' ? ' (new)' : i.op === 'remove' ? ' (remove)' : ''}` },
+              { key: 'f', header: 'Field', render: (i) => `${i.group ? `${i.group} · ` : ''}${i.label}${i.op === 'remove' ? ' (remove)' : ''}` },
               { key: 'c', header: 'Current value', render: (i) => i.currentDisplay ?? '—' },
               {
                 key: 'n',

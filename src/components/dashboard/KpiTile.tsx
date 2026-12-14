@@ -37,6 +37,8 @@ export type KpiTileProps = {
   loading?: boolean;
   error?: { onRetry?: () => void } | null;
   minHeight?: number;
+  /** Compact tile (Admin Dashboard): one-line label, smaller number, tighter padding. */
+  dense?: boolean;
   children?: React.ReactNode;
 };
 
@@ -49,6 +51,17 @@ export const GRID_SX = {
   gap: 2,
   alignItems: 'stretch',
   gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
+} as const;
+
+/**
+ * Compact grid for dense tiles: as many ~150 px columns as fit (2 on a phone, up to 7 on a wide
+ * desktop), so a strip of 7 HR tiles sits on one row instead of two.
+ */
+export const GRID_DENSE_SX = {
+  display: 'grid',
+  gap: 1.25,
+  alignItems: 'stretch',
+  gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(148px, 1fr))' },
 } as const;
 
 /** Three equal columns (bottom dashboard row, money summary). */
@@ -66,6 +79,7 @@ export const PASTEL_ORDER: TileName[] = ['lavender', 'sky', 'peach', 'mint'];
 // top-right, so every number sits on the same baseline across a row; the number is one size
 // (kpi 28/34 700); secondary text sits on its own line below in 13 px.
 const LABEL_LINE = 19;
+const LABEL_LINE_DENSE = 17;
 
 export default function KpiTile({
   label,
@@ -79,9 +93,11 @@ export default function KpiTile({
   href,
   loading,
   error,
-  minHeight = 132,
+  minHeight: minHeightProp,
+  dense = false,
   children,
 }: KpiTileProps) {
+  const minHeight = minHeightProp ?? (dense ? 84 : 132);
   if (loading) return <TileSkeleton minHeight={minHeight} />;
   const pastel = variant === 'pastel';
   // On a pastel tile every text uses the tile's ink (one pair to check, §3.3).
@@ -90,7 +106,7 @@ export default function KpiTile({
   const inner = (
     <Box sx={{ display: 'flex', height: '100%', minHeight }}>
       {!pastel && <Box aria-hidden sx={(t) => ({ width: 4, flexShrink: 0, bgcolor: t.palette.tone[tone].solid })} />}
-      <Box sx={{ px: { xs: 1.5, sm: 2.25 }, py: { xs: 1.5, sm: 2 }, flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+      <Box sx={{ px: dense ? 1.5 : { xs: 1.5, sm: 2.25 }, py: dense ? 1.25 : { xs: 1.5, sm: 2 }, flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={0.5}>
           <Typography
             component="h3"
@@ -99,10 +115,11 @@ export default function KpiTile({
               lineHeight: `${LABEL_LINE}px`,
               fontWeight: 600,
               color: ink('text.secondary'),
-              // Fixed label area: 2 lines (3 on narrow phone tiles) so numbers share a baseline.
-              minHeight: { xs: LABEL_LINE * 3, sm: LABEL_LINE * 2 },
+              // Fixed label area: 2 lines (3 on narrow phone tiles; 2 smaller lines when dense) so numbers share a baseline.
+              minHeight: dense ? LABEL_LINE_DENSE * 2 : { xs: LABEL_LINE * 3, sm: LABEL_LINE * 2 },
+              ...(dense && { fontSize: '0.8125rem', lineHeight: `${LABEL_LINE_DENSE}px` }),
               display: '-webkit-box',
-              WebkitLineClamp: { xs: 3, sm: 2 },
+              WebkitLineClamp: dense ? 2 : { xs: 3, sm: 2 },
               WebkitBoxOrient: 'vertical',
               overflow: 'hidden',
             }}
@@ -119,8 +136,8 @@ export default function KpiTile({
         ) : (
           <>
             {value !== undefined && (
-              <Stack direction="row" alignItems="baseline" spacing={0.75} sx={{ mt: 0.75 }}>
-                <Typography variant="kpi" component="p" sx={{ color: ink('text.primary') }}>
+              <Stack direction="row" alignItems="baseline" spacing={0.75} sx={{ mt: dense ? 0.25 : 0.75 }}>
+                <Typography variant="kpi" component="p" sx={{ color: ink('text.primary'), ...(dense && { fontSize: '1.5rem', lineHeight: '30px' }) }}>
                   {value}
                 </Typography>
                 {unit && (
@@ -169,9 +186,9 @@ export default function KpiTile({
 /** Overline section label for dashboards ("HR", "Claims"). */
 export function DashboardSection({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Box component="section" aria-label={title} sx={{ mt: 4, '&:first-of-type': { mt: 0 } }}>
+    <Box component="section" aria-label={title} sx={{ mt: 3, '&:first-of-type': { mt: 0 } }}>
       {/* Header row: section label left, its controls (as-at line, period toggle) right, one baseline. */}
-      <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1.5, gap: 1, flexWrap: 'wrap', minHeight: 44 }}>
+      <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1, gap: 1, flexWrap: 'wrap', minHeight: 40 }}>
         <Typography variant="overline" component="h2" color="text.secondary" sx={{ fontSize: '0.8125rem', letterSpacing: '0.08em' }}>
           {title}
         </Typography>

@@ -88,6 +88,8 @@ export function ProfileTabs({ tabs, value, onChange, label = 'Profile sections' 
             key={t.value}
             value={t.value}
             title={t.hint}
+            // the hint (e.g. "Release 1.1") must not become the tab's accessible name
+            aria-label={t.hint ? `${t.label} (${t.hint})` : undefined}
             label={
               t.count !== undefined && t.count !== null ? (
                 <Stack direction="row" spacing={0.75} alignItems="center">

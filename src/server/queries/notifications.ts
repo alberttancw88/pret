@@ -139,12 +139,13 @@ export async function templateDetailTx(tx: Tx, code: string): Promise<Notificati
   };
 }
 
+// Templates are Super Admin only (S-AC-13 / F-NTF-05; CT-D-12).
 export async function listNotificationTemplates(params?: NotificationTemplateListParams): Promise<NotificationTemplateRow[]> {
-  const { ctx } = await authorize(ADMIN);
+  const { ctx } = await authorize(['SA']);
   return withUserTx(ctx, (tx) => templateRowsTx(tx, params));
 }
 
 export async function getNotificationTemplate(templateCode: string): Promise<NotificationTemplateDetail | null> {
-  const { ctx } = await authorize(ADMIN);
+  const { ctx } = await authorize(['SA']);
   return withUserTx(ctx, (tx) => templateDetailTx(tx, templateCode));
 }

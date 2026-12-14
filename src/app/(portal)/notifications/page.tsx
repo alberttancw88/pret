@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { requireUser } from '@/server/auth/current-user';
 import { listNotifications } from '@/server/queries/portal';
 import { NOTIFICATION_CATEGORIES, type NotificationListParams } from '@/server/contracts/portal';
-import NotificationsList, { NOTIFICATION_FILTERS } from '@/components/portal/NotificationsList';
+import NotificationsList from '@/components/portal/NotificationsList';
+import { NOTIFICATION_FILTERS } from '@/components/portal/filters';
 import { pickList } from '@/components/employees/filters';
 import { readListParams, toPageParams, type SearchParamsRecord } from '@/lib/list-params';
 

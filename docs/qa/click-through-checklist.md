@@ -1,6 +1,6 @@
 # PRET R1.0 — browser click-through checklist (GATE 3)
 
-**Work item:** W3-001 · **Author:** QA · **Status:** all steps **PENDING** (no browser available to QA; the Delivery Lead runs it)
+**Work item:** W3-001 · **Author:** QA · **Status:** EMP, MGR, ADM and section 5 **run by the Delivery Lead on 07–08/12/2026** (v0.2.16, production build on localhost against pret-dev). Step-by-step results: `docs/qa/click-through-results-2026-12.md`. Section 4 (SA) **PENDING — Albert**.
 **Site:** https://pret-zeta.vercel.app (pret-dev database) · **Build:** v0.2.14
 
 ## How to use
@@ -50,7 +50,7 @@ Legend for the Role column: EMP, MGR, ADM, SA. Seed facts used (from `supabase/s
 | 1.8 | D, P | `/leave/calendar` | Open month view | Own leave with type; **colleagues' leave shows without leave type** (US-ADMIN-020) | |
 | 1.9 | D | `/my/claims` | View | Own claims only (the Submitted office-supplies claim), limit-utilisation panel with RM 1,234.56 style amounts; search/filter/pagination/CSV | |
 | 1.10 | D | `/my/profile` | Open every tab | Personal, Contact, Emergency, Family, Employment etc. as allowed; **no** HR notes, audit history, employer flags | |
-| 1.11 | D | `/my/profile` | Open Personal; MyKad shown masked (e.g. 900101-**-****) ; click reveal on own MyKad | Reveals own value without a reason prompt; masks again on navigation | |
+| 1.11 | D | `/my/profile` | Open Personal; MyKad shown masked (e.g. 900101-**-****) ; click reveal on own MyKad | Own MyKad is shown **in full** (no mask, no reason prompt, no log — user stories: "own MyKad in full"). *Corrected 08/12/2026; the earlier "masked" expectation was wrong.* | P |
 | 1.12 | D | `/my/documents` | Open | Own documents only; empty state if none | |
 | 1.13 | D | `/my/data-export` | Request a download of own data | File produced; contains only SMP-04 data; warning text "keep it safe" shown | |
 
@@ -110,12 +110,12 @@ Legend for the Role column: EMP, MGR, ADM, SA. Seed facts used (from `supabase/s
 | 2.5 | D | `/team/leave` | View | Reportee's applications with leave type; CSV export has only reportee rows | |
 | 2.6 | D | `/team/balances` | View | Reportee balances only; no ledger links beyond balances | |
 | 2.7 | D | `/team/claims` | View | Reportee claims; amounts RM 1,234.56; no bank info | |
-| 2.8 | D | **URL** `/team/SMP-05` (not a reportee) | Type | Not found / no access | |
+| 2.8 | D | **URL** `/team/SMP-04` (not a reportee — *corrected 08/12/2026: SMP-05 **is** SMP-03's reportee*) | Type | Not found / no access | P |
 | 2.9 | D | **URL** `/employees/{reportee no}` | Type | Not found / no access (profile only via /team) | |
 | 2.10 | D | `/approvals` | Open; tabs Leave, Cancellations, Replacement credits, Claims | Only reportee's items; counts match the badge | |
 | 2.11 | D | `/approvals/leave/{ref}` | Open a pending item (the reportee's; if none, ask ADM session to create one for the reportee via apply-on-behalf, CLEANUP afterwards) | Balance, overlaps, trail, APPROVE / REJECT | |
 | 2.12 | D | same | REJECT with an empty reason | Blocked; reason required | |
-| 2.13 | D | same | APPROVE | Moves to L2 (Any Admin) or Approved per workflow; N-02 notification to the employee | |
+| 2.13 | D | same | APPROVE | Moves to L2 (Any Admin) or Approved per workflow; N-01 to the next-level approvers. N-02 goes to the employee only on **final** approval (PRD §notifications). *Corrected 08/12/2026.* | P |
 | 2.14 | D | `/approvals/claims/{no}` | Open a reportee's Submitted claim | Lines, receipt viewer opens the image, limit/duplicate flags, APPROVE / REJECT; reject needs ≥ 5 chars | |
 | 2.15 | D | `/approvals` | Select 2 items, bulk APPROVE | Per-item result list; failures shown individually | |
 | 2.16 | D | `/approvals/leave/{own ref}` (SMP-03's own application, take from `/my/leave`) | URL | No approve/reject controls (no self-approval) | |
@@ -135,7 +135,7 @@ Legend for the Role column: EMP, MGR, ADM, SA. Seed facts used (from `supabase/s
 | 3.3 | D | `/employees` | View | Columns per PRD §5.7, active only, 25 per page "1–25 of N"; search "SMP-03"; filters; CLEAR | |
 | 3.4 | D | `/employees` | Export CSV (filtered) | All pages of the filtered set; **no** NRIC, bank, religion, OKU, family columns | |
 | 3.5 | D | `/employees/SMP-03` | Open every tab | 15 tabs per S-EM-03; MyKad and bank **masked** | |
-| 3.6 | D | same, Personal | Click reveal on MyKad | Dialog asks for a reason (≥ 5 chars); after reason the value shows; **log entry created** (verify later as SA) | |
+| 3.6 | D | same, Personal | Click reveal on MyKad | Dialog asks for a reason (chosen from a list: Statutory submission / Payroll / Bank verification / Employee request / Other — *corrected 08/12/2026*); after the reason the value shows; **log entry created** (verify later as SA) | P |
 | 3.7 | D | same, Bank | Edit bank details with a synthetic account, upload proof | Name-match check, fraud alert/warning text, saved masked | |
 | 3.8 | D | `/employees/SMP-01` (own record) | Try to edit own sensitive fields (bank, MyKad, statutory) | Edit unavailable or refused with "You can't do this on your own record" (US-EMP-027) | |
 | 3.9 | D | `/employees/new` | Create SMP-QA1 "Sample QA One" with a synthetic MyKad (e.g. 900101-14-5678 style, check digit rules) | Stepper 1–N; MyKad derives DOB and gender; duplicate MyKad blocked; employee no. auto; CLEANUP: set status inactive / note for Delivery Lead | |
@@ -153,7 +153,7 @@ Legend for the Role column: EMP, MGR, ADM, SA. Seed facts used (from `supabase/s
 | 3.21 | D | `/leave/ledger` | Open | Ledger rows read-only; no edit/delete controls | |
 | 3.22 | D | `/leave/setup/types` | Edit Maternity to 60 days | Blocked: below Employment Act minimum (only SA can override with a reason) | |
 | 3.23 | D | `/leave/setup/bands` | Set Sick band 10 days for 0–2 years | Blocked (statutory min 14) | |
-| 3.24 | D | `/leave/year-end` | Open | Preview only; roll-over refused outside 01/12–31/01 window (today is 29/11) | |
+| 3.24 | D | `/leave/year-end` | Open | Inside the 01/12–31/01 window the roll-over is offered but blocked until the next year's holiday calendar is published; outside the window it is refused. *Updated 08/12/2026 (run date is inside the window).* | P |
 | 3.25 | D | `/leave/delegations` | List | Shows all approver delegations; reassign an open approval to another approver | |
 | 3.26 | D | `/claims` | View | KPI strip (counts + RM totals), header/line toggle, filters, CSV, XLSX | |
 | 3.27 | D | `/approvals/claims/{no of SMP-01's own Approved claim}` | View as ADM | No approve/cancel on own claim | |
@@ -218,11 +218,15 @@ Legend for the Role column: EMP, MGR, ADM, SA. Seed facts used (from `supabase/s
 | 5.5 | D, P | Error states: disconnect network, press a Save | Readable error message, no crash page | |
 | 5.6 | P | Rotate 360 px forms | No clipped fields; bottom bar does not cover buttons | |
 
-## 6. Results summary (to be filled by the Delivery Lead)
+## 6. Results summary (Delivery Lead, 07–08/12/2026, v0.2.16)
 
 | Role | Steps run | Pass | Fail | N/A | Defects raised |
 |---|---|---|---|---|---|
-| EMP | | | | | |
-| MGR | | | | | |
-| ADM | | | | | |
-| SA (Albert) | | | | | |
+| EMP (sections 0–1, 61 steps) | 59 (1.6, 1.27 not run) | 56 | 2 (0.7, 1.7) | 1 (1.23) | CT-D-01 to CT-D-09 |
+| MGR (section 2, 22 steps) | 22 | 18 (+3 partial: 2.14, 2.15, 2.21) | 1 (2.6) | 0 | CT-D-10 |
+| ADM (section 3, 55 steps) | 43 (12 not run) | 37 (+2 partial: 3.9, 3.32) | 2 (3.21, 3.46) + 2 known gaps (3.47, 3.48 = QA-D-02) | 0 | CT-D-11 to CT-D-14 |
+| Cross-role (section 5, 6 steps) | 4 (5.3, 5.5 not run) | 2 (+2 partial: 5.4, 5.6) | 0 | 0 | — |
+| SA (Albert) | PENDING | | | | |
+
+Not run: 1.6, 1.27; 3.4, 3.7, 3.13, 3.14, 3.18, 3.28, 3.29, 3.37, 3.42, 3.49, 3.54, 3.55; 5.3, 5.5.
+Defect details: `docs/qa/gate-3-qa-signoff.md` §3a. Step notes: `docs/qa/click-through-results-2026-12.md`.

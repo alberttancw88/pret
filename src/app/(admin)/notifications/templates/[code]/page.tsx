@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 // A16 detail — ADM / SA view; SA edits (saveNotificationTemplate / resetNotificationTemplate are SA-only on the server).
 export default async function NotificationTemplatePage({ params }: { params: Promise<{ code: string }> }) {
-  const user = await requireUser(['ADM', 'SA']);
+  const user = await requireUser(['SA']);
   const { code } = await params;
   if (!/^[a-z][a-z0-9_]{2,59}$/.test(code)) notFound();
   const template = await getNotificationTemplate(code);

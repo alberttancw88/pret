@@ -113,6 +113,25 @@ export function BandsEditor({ set, options, isSuperAdmin }: { set: LeaveBandSet;
     } else if (res?.fieldErrors?.[STATUTORY_FLOOR_FIELD]) setFloor(res.fieldErrors[STATUTORY_FLOOR_FIELD]);
   };
   const rowErr = (i: number, f: string) => r.fieldErrors[`rows.${i}.${f}`];
+  /** Check the Employment-Act floor before asking to confirm the save, so the refusal comes first. */
+  const floorBreach = (): string | null => {
+    for (const b of rows) {
+      const d = Number(b.daysPerYear); const from = Number(b.serviceFromYears); const to = b.serviceToYears === '' ? Infinity : Number(b.serviceToYears);
+      if (b.daysPerYear === '' || !Number.isFinite(d) || !Number.isFinite(from)) continue;
+      for (const m of mins) {
+        const mFrom = Number(m.serviceFromYears); const mTo = m.serviceToYears === null ? Infinity : Number(m.serviceToYears);
+        if (from < mTo && mFrom < to && d < Number(m.minDays)) {
+          return `${d} days for ${b.serviceFromYears}${b.serviceToYears === '' ? '+' : `–${b.serviceToYears}`} years of service is below the Employment Act minimum of ${m.minDays} days (${m.legalRef}). Entitlements for ${set.employeesAffected} employees would be recomputed.`;
+        }
+      }
+    }
+    return null;
+  };
+  const askSave = () => {
+    const breach = floorBreach();
+    if (breach) setFloor(breach);
+    else setConfirm(true);
+  };
 
   return (
     <Stack spacing={2}>
@@ -214,7 +233,7 @@ export function BandsEditor({ set, options, isSuperAdmin }: { set: LeaveBandSet;
               Add grade row
             </Button>
             <Box sx={{ flex: 1 }} />
-            <Button variant="contained" disabled={!dirty} onClick={() => setConfirm(true)} loading={r.saving}>
+            <Button variant="contained" disabled={!dirty} onClick={askSave} loading={r.saving}>
               Save bands
             </Button>
           </Stack>

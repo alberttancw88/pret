@@ -451,7 +451,7 @@ export default function ApprovalsInbox({
           open={zip}
           onClose={() => setZip(false)}
           input={{ scope: 'filter', claimIds: (selected.length ? claimRows.filter((r) => selected.includes(r.taskId)) : claimRows).map((r) => r.claimId) }}
-          scopeLabel={selected.length ? `${selected.length} selected claims` : 'Claims on this page'}
+          scopeLabel={selected.length ? `${selected.length} selected ${selected.length === 1 ? 'claim' : 'claims'}` : 'Claims on this page'}
         />
       )}
       <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>

@@ -75,7 +75,7 @@ export default function BalancesList({ data, params, options, scope }: { data: B
           </TableRow>
           <TableRow>
             {data.types.flatMap((t) =>
-              ['Entitled', 'Taken', 'Pending', 'Available'].map((h, i) => (
+              ['Entitled to date', 'Taken', 'Pending', 'Available'].map((h, i) => (
                 <TableCell key={`${t.id}-${h}`} align="right" sx={i === 0 ? { borderLeft: '1px solid', borderColor: 'divider' } : undefined}>
                   {h}
                 </TableCell>

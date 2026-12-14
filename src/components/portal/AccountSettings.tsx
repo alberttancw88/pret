@@ -227,7 +227,7 @@ function PasswordTab({ settings }: { settings: AccountSettingsData }) {
             </Box>
             <PasswordField label="Confirm new password" value={confirm} onChange={setConfirm} error={errors.confirmPassword} autoComplete="new-password" />
             <Typography variant="caption" color="text.secondary">
-              Changing your password signs you out on every other device. Five wrong current passwords lock the account for 30 minutes.
+              Changing your password signs you out on every other device. {settings.lockout.threshold} wrong current passwords lock the account for {settings.lockout.minutes} minutes.
             </Typography>
             <Box>
               <Button type="submit" variant="contained" loading={saving} sx={{ width: { xs: '100%', sm: 'auto' } }}>
@@ -465,7 +465,7 @@ function DelegationTab({ rows, selfUserId }: { rows: DelegationRow[]; selfUserId
                 )}
                 {x.canEnd && (
                   <Button size="small" variant="text" color="error" onClick={() => setEnding(x)}>
-                    End now
+                    {x.state === 'scheduled' ? 'Cancel' : 'End now'}
                   </Button>
                 )}
               </Stack>
@@ -503,9 +503,15 @@ function DelegationTab({ rows, selfUserId }: { rows: DelegationRow[]; selfUserId
       />
       <ConfirmDialog
         open={Boolean(ending)}
-        title="End this delegation now?"
-        body={ending ? `${person(ending.delegate)} stops receiving your approvals today (${formatDate(today)}). Items already decided stay decided.` : undefined}
-        confirmLabel="End now"
+        title={ending?.state === 'scheduled' ? 'Cancel this delegation?' : 'End this delegation now?'}
+        body={
+          ending
+            ? ending.state === 'scheduled'
+              ? `It has not started yet; ${person(ending.delegate)} will not receive your approvals.`
+              : `${person(ending.delegate)} stops receiving your approvals today (${formatDate(today)}). Items already decided stay decided.`
+            : undefined
+        }
+        confirmLabel={ending?.state === 'scheduled' ? 'Cancel delegation' : 'End now'}
         destructive
         onClose={() => setEnding(null)}
         onConfirm={async () => {

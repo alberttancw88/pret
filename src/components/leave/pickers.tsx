@@ -12,6 +12,9 @@ import Chip from '@mui/material/Chip';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import type { ColleagueOption, LeaveEmployeeOption } from '@/server/contracts/leave';
+import { EMPLOYMENT_STATUS_LABELS } from '@/server/contracts/employees';
+/** "on_probation" → "On probation" (CT-D-09). */
+const statusText = (s: string | null | undefined) => (s ? (EMPLOYMENT_STATUS_LABELS as Record<string, string>)[s] ?? s : null);
 import type { ApproverOption } from '@/server/contracts/approvals';
 import { searchColleagues, searchLeaveEmployees } from '@/server/actions/leave';
 import { searchApproverOptions } from '@/server/actions/approvals';
@@ -104,7 +107,7 @@ export function LeaveEmployeePicker({ includeSeparated = false, ...p }: PickerPr
   const s = useSearch<PickedPerson>(async (q) => {
     const res = await searchLeaveEmployees({ q: q || undefined, includeSeparated, limit: 20 });
     return res.ok
-      ? res.rows.map((r: LeaveEmployeeOption) => ({ id: r.id, employeeNo: r.employeeNo, name: r.name, detail: [r.department, r.status].filter(Boolean).join(' · '), tag: r.tag }))
+      ? res.rows.map((r: LeaveEmployeeOption) => ({ id: r.id, employeeNo: r.employeeNo, name: r.name, detail: [r.department, statusText(r.status)].filter(Boolean).join(' · '), tag: r.tag }))
       : [];
   }, [includeSeparated]);
   return <BasePicker s={s} {...p} />;

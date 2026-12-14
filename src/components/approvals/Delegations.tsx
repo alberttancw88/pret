@@ -298,7 +298,7 @@ export default function DelegationsScreen({ rows, total, params, onLeave }: { ro
         getRowRef={(x) => `${x.approver.name} → ${x.delegate.name}`}
         rowActions={(x) => [
           ...(x.canEdit ? [{ label: 'Edit', onClick: () => setForm({ row: x }) }] : []),
-          ...(x.canEnd ? [{ label: 'End now', danger: true, onClick: () => setEnd(x) }] : []),
+          ...(x.canEnd ? [{ label: x.state === 'scheduled' ? 'Cancel' : 'End now', danger: true, onClick: () => setEnd(x) }] : []),
         ]}
         empty={{ title: 'No delegations yet.' }}
       />
@@ -328,9 +328,9 @@ export default function DelegationsScreen({ rows, total, params, onLeave }: { ro
       <DelegationDialog open={form !== null} row={form?.row ?? null} onClose={() => setForm(null)} />
       <ConfirmDialog
         open={Boolean(end)}
-        title="End this delegation now?"
-        body={end ? `${end.delegate.name} stops acting for ${end.approver.name} today. Pending items return to ${end.approver.name}.` : ''}
-        confirmLabel="End now"
+        title={end?.state === 'scheduled' ? 'Cancel this delegation?' : 'End this delegation now?'}
+        body={end ? (end.state === 'scheduled' ? `It has not started yet; ${end.delegate.name} will not act for ${end.approver.name}.` : `${end.delegate.name} stops acting for ${end.approver.name} today. Pending items return to ${end.approver.name}.`) : ''}
+        confirmLabel={end?.state === 'scheduled' ? 'Cancel delegation' : 'End now'}
         destructive
         onClose={() => setEnd(null)}
         onConfirm={async () => {

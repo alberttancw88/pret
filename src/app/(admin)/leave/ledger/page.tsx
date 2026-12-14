@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { getLedger } from '@/server/queries/leave';
 import { LEDGER_TRANSACTIONS, type LedgerParams } from '@/server/contracts/leave';
@@ -20,7 +20,9 @@ export default async function EmployeeLedgerPage({ searchParams }: { searchParam
   const sp = await searchParams;
   const employeeId = uuidOrUndef(spValue(sp, 'employee') ?? '');
   const leaveTypeId = uuidOrUndef(spValue(sp, 'type') ?? '');
-  if (!employeeId || !leaveTypeId) notFound();
+  // No employee / type chosen (e.g. the bare URL): the ledger is reached from a balance — send the
+  // user to the Balances list, whose Available figures open each ledger (CT-D-14).
+  if (!employeeId || !leaveTypeId) redirect('/leave/balances?from=ledger');
   const currentYear = Number(todayMyt().slice(0, 4));
   const lp = readListParams(sp, { filters: { ...LEDGER_FILTERS, year: String(currentYear) }, rowsPerPage: 50, sort: { key: 'date', direction: 'asc' } });
   const year = yearOrUndef(lp.filters.year) ?? currentYear;

@@ -1,5 +1,7 @@
 'use client';
 
+import { MY_HOLIDAY_FILTERS } from '@/components/portal/filters';
+
 // P11 · S-PT-11 · /my/holidays · F-PRT-10 · US-PORTAL-010
 // Header "Public holidays — {state of my work location} · {year ▾}" · List / Calendar view.
 // List: Date · Day · Name · Type (National / State / Replacement / Company / Special declared) · Half day.
@@ -26,8 +28,6 @@ import HolidayCalendarView from '../org/HolidayCalendarView';
 import { useToast } from '../ToastProvider';
 import { formatDate } from '@/lib/format';
 import { ToneChip, useSetParams } from './common';
-
-export const MY_HOLIDAY_FILTERS = { q: '', types: '' };
 
 /** P11 wireframe wording for the type column (the admin labels say "gazetted" / "(auto)"). */
 export const P11_TYPE_LABELS: Record<HolidayType, string> = {

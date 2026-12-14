@@ -61,6 +61,29 @@ Total automated assertions run: 659 (SQL) + 22 (catalog) + 19 (live) + 153 (node
 - `supabase/tests/foundation_role_matrix.sql:183` expects the ADM to see exactly 6 users. pret-dev now holds real users and test logins, so the ADM sees 8 and the test FAILs. The RLS behaviour is right (the extra rows are employee users with no privileged role).
 - **Fix (not mine to apply: existing suites must not be edited):** count only fixture users, e.g. `c_users = 6 + (select count(*) from non-fixture employee users)`, or filter by `email like '%@example.invalid'`.
 
+## 3a. Click-through defects (07–08/12/2026)
+
+Status: **all fixed in W3-004 (08/12/2026)** and retested on localhost as the test admin, except where noted.
+
+| Id | Severity | Defect |
+|---|---|---|
+| CT-D-01 | High | `/my/holidays` HTTP 500 — server page imports a constant from a `'use client'` module |
+| CT-D-02 | High | `/notifications` HTTP 500 — same cause |
+| CT-D-05 | High | Apply-leave preview recalculates without the reason in its dependencies, so the preview goes stale |
+| CT-D-10 | High | Leave balances disagree: `/team` shows AL 4.0 / SL 14.0 (ledger); `/team/balances` and apply-on-behalf show AL 3.0 / SL 13.0–13.5 / HL 56.5 (earned-to-date). Policy question: should SL/HL accrue monthly at all? |
+| CT-D-04 | Medium | AL "available" shows three different figures across employee screens |
+| CT-D-09 | Medium | Change-request page shows raw codes, a UUID and "(new)" labels; employee pickers show raw status codes |
+| CT-D-13 | Medium | Claim KPI totals include Withdrawn and Rejected claims |
+| CT-D-12 | Low | `/notifications/templates` visible to ADM (spec S-AC-13 / F-NTF-05: SA only); N-06 and N-14 listed twice |
+| CT-D-14 | Low | `/leave/ledger` route missing (404) |
+| CT-D-03 | Low | "Taken −0.0" negative zero on balance cards |
+| CT-D-06 | Low | "Waiting for Waiting for" duplicated text |
+| CT-D-07 | Low | Validation banner shown before the user submits |
+| CT-D-08 | Low | Lockout text says 30 minutes; setting is 10 |
+| CT-D-11 | Test data | Seed claim receipts have no storage objects, so they cannot be opened |
+
+Observations: stale "Claims arrive with W2-005" text; "Approve 1 selected claims"; "End now" on a not-yet-started delegation; save-bands confirmation shown before the statutory refusal; two tabs named "Release 1.1" (accessibility); ADM who applied on behalf is offered "Approve as Admin (override)" — allowed by Albert (D39, 08/12/2026); `/users/new?type=external` loads though the option is disabled; "PH calendar 2027 Not started" despite draft holidays; GL accounts are "TBC-…" placeholders; no email provider configured (33 notifications queued).
+
 ## 4. Observations that are not defects
 
 - **MFA is off on pret-dev (D32).** Every suite pins MFA on for its own transaction, which is why the rules pass, but the deployed behaviour was not observed. Production must have `mfa_required_privileged = true`; checklist 4.12, 4.16.
@@ -90,14 +113,18 @@ Should:
 - Every story marked C or A+C in `test-plan.md`; until the checklist is run their status is "not verified".
 - Field-level conformance of each built screen to the wireframes (the Direct Order GATE 3 lesson) has not been measured; the gap register is route-level. Checklist steps 3.3, 3.5, 3.39, 3.53 and 3.54 are where the Delivery Lead should compare against `docs/design/ux/wireframes-*.md`.
 
-## 7. Click-through results (to be filled in)
+## 7. Click-through results
 
 | Role | Run by | Date | Pass | Fail | Notes |
 |---|---|---|---|---|---|
-| EMP SMP-04 | Delivery Lead | | | | |
-| MGR SMP-03 | Delivery Lead | | | | |
-| ADM SMP-01 | Delivery Lead | | | | |
-| SA | Albert | | | | |
+| EMP SMP-04 | Delivery Lead | 07/12/2026 | 56 | 2 | 1 N/A, 2 not run. `/my/holidays` and `/notifications` return HTTP 500 |
+| MGR SMP-03 | Delivery Lead | 07/12/2026 | 18 | 1 | 3 partial (no receipt files in seed; single-item bulk; empty queue). Balances disagree between screens |
+| ADM SMP-01 | Delivery Lead | 08/12/2026 | 37 | 2 | +2 known (QA-D-02), 2 partial, 12 not run |
+| Cross-role (§5) | Delivery Lead | 08/12/2026 | 2 | 0 | 2 partial, 2 not run |
+| SA | Albert | PENDING | | | Includes checking the MyKad reveal log entry made in step 3.6 |
+
+Click-through verdict (07–08/12): **not yet shippable** — four High defects (CT-D-01, 02, 05, 10).
+**Update 08/12/2026:** all 14 defects fixed in W3-004 and retested as ADM on localhost (v0.2.16 + fixes, production build). Still to retest with the EMP and MGR logins: 1.7, 0.7, 2.6, 2.14 (receipt viewer); Super Admin steps (section 4) and the CT-D-12 Template column remain with Albert.
 
 ## 8. Files delivered by QA
 

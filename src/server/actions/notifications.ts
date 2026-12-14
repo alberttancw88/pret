@@ -88,7 +88,7 @@ export async function resetNotificationTemplate(input: Input): Promise<ActionRes
 }
 
 export async function previewNotificationTemplate(input: Input): Promise<ActionResult<{ preview: RenderedEmail }>> {
-  return runAction(ADMIN, previewNotificationTemplateSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => {
+  return runAction([...SA], previewNotificationTemplateSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => {
     const errs = guard(d.templateCode, d.subject ?? '', d.body ?? '');
     if (errs) return fail('Please correct the highlighted fields.', errs);
     return { preview: await templatePreview(tx, d.templateCode, d.subject || null, d.body || null) };

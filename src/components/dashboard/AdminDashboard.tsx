@@ -22,7 +22,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import StatusChip from '../StatusChip';
 import MoneyText from '../MoneyText';
-import KpiTile, { DashboardSection, GRID3_SX, GRID_SX, PASTEL_ORDER } from './KpiTile';
+import KpiTile, { DashboardSection, GRID3_SX, GRID_DENSE_SX, PASTEL_ORDER } from './KpiTile';
 import { formatDate, formatDateTime } from '@/lib/format';
 import ErrorState from '../ErrorState';
 import type { ToneName } from '@/theme/augment';
@@ -32,7 +32,8 @@ import { useToast } from '../ToastProvider';
 import { isStatusValue } from '../StatusChip';
 
 // Albert's review (30/11/2026): dashboard tiles use the same pastel style as the Employees list.
-const pastel = (i: number) => ({ variant: 'pastel' as const, hue: PASTEL_ORDER[i % PASTEL_ORDER.length] });
+// Every dashboard tile is the compact pastel tile (Albert 08/12/2026: less whitespace).
+const pastel = (i: number) => ({ variant: 'pastel' as const, hue: PASTEL_ORDER[i % PASTEL_ORDER.length], dense: true });
 
 /** R1 data — the contract type from getAdminDashboard / fetchAdminDashboard (W2-007, live). */
 export type AdminDashboardData = AdminDashboard;
@@ -98,7 +99,7 @@ export default function AdminDashboard({ data: initial, preview }: { data: Admin
           </Stack>
         }
       >
-        <Box sx={GRID_SX}>
+        <Box sx={GRID_DENSE_SX}>
           <KpiTile {...pastel(0)} label="Active headcount" {...tile(hr.headcount)} tone="violet" href="/employees" />
           <KpiTile {...pastel(1)} label="On leave today" {...tile(hr.onLeaveToday)} tone="info" href="/reports/whos-on-leave" />
           <KpiTile {...pastel(2)}
@@ -124,7 +125,7 @@ export default function AdminDashboard({ data: initial, preview }: { data: Admin
         </Box>
 
         {data.alerts.length > 0 && (
-          <Card sx={{ mt: 2 }}>
+          <Card sx={{ mt: 1.25 }}>
             <Box component="ul" aria-label="Alerts" sx={{ listStyle: 'none', m: 0, p: 1 }}>
               {data.alerts.slice(0, 4).map((a) => {
                 const c = ALERT_COLOUR[a.tone] ?? ALERT_COLOUR.warning;
@@ -137,9 +138,9 @@ export default function AdminDashboard({ data: initial, preview }: { data: Admin
                         display: 'flex',
                         alignItems: 'center',
                         gap: 1.5,
-                        minHeight: 44,
+                        minHeight: 36,
                         px: 1,
-                        my: 0.5,
+                        my: 0.25,
                         bgcolor: c.bg,
                         color: c.fg,
                         textDecoration: 'none',
@@ -197,15 +198,15 @@ export default function AdminDashboard({ data: initial, preview }: { data: Admin
             <Typography variant="caption" color="text.secondary" component="p" className="pret-tnum" sx={{ mt: -1, mb: 1 }}>
               {formatDate(claims.periodFrom)} – {formatDate(claims.periodTo)}
             </Typography>
-            <Box sx={GRID_SX}>
+            <Box sx={GRID_DENSE_SX}>
               <KpiTile {...pastel(7)} loading={loadingClaims} label="Submitted" value={claims.submitted} tone={amberIf(claims.submitted)} href={`/claims?statuses=submitted&submittedFrom=${claims.periodFrom}&submittedTo=${claims.periodTo}`} />
               <KpiTile {...pastel(8)} loading={loadingClaims} label="Approved (not disbursed)" value={claims.approvedNotDisbursed} tone="info" href={`/claims?statuses=approved&submittedFrom=${claims.periodFrom}&submittedTo=${claims.periodTo}`} />
               <KpiTile {...pastel(9)} loading={loadingClaims} label="Disbursed" value={claims.disbursed} tone="success" href={`/claims?statuses=disbursed&submittedFrom=${claims.periodFrom}&submittedTo=${claims.periodTo}`} />
               <KpiTile {...pastel(10)} loading={loadingClaims} label="Rejected" value={claims.rejected} tone="grey" href={`/claims?statuses=rejected&submittedFrom=${claims.periodFrom}&submittedTo=${claims.periodTo}`} />
             </Box>
 
-            <Card sx={{ mt: 2 }}>
-              <CardContent>
+            <Card sx={{ mt: 1.25 }}>
+              <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
                 {/* Review fix: three equal, left-aligned columns; label above, one value size (22 px). */}
                 <Box component="dl" sx={{ m: 0, ...GRID3_SX }}>
                   {(
@@ -228,7 +229,7 @@ export default function AdminDashboard({ data: initial, preview }: { data: Admin
               </CardContent>
             </Card>
 
-            <Box sx={{ mt: 2, ...GRID3_SX }}>
+            <Box sx={{ mt: 1.25, ...GRID3_SX, gap: 1.25 }}>
               <KpiTile {...pastel(11)}
                 label="Awaiting approval"
                 value={claims.awaiting.count}

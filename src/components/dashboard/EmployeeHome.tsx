@@ -420,7 +420,7 @@ export default function EmployeeHome({ displayName, roleLabel, data, placeholder
             <Grid container spacing={2}>
               <Grid size={{ xs: 12, sm: 5 }}>
                 {claimsDeferred ? (
-                  <KpiTile label="Pending claims" value="—" tone="grey" subLine="Claims arrive with W2-005" />
+                  <KpiTile label="Pending claims" value="—" tone="grey" subLine="Claims are not available" />
                 ) : (
                   <KpiTile
                     label="Pending claims"

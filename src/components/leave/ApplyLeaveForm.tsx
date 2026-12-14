@@ -39,7 +39,7 @@ import ConfirmDialog from '../dialogs/ConfirmDialog';
 import { formatDate, todayMyt } from '@/lib/format';
 import LeaveDateField, { useCalendarMarks } from './LeaveDateField';
 import { AttachmentPicker, uploadLeaveFile, type UploadedFile } from './upload';
-import { EmergencyChip, PanelRow, daysText, formatDays, useIdempotencyKey } from './common';
+import { EmergencyChip, PanelRow, daysText, formatDays, lessDays, useIdempotencyKey } from './common';
 import { ColleaguePicker, LeaveEmployeePicker, type PickedPerson } from './pickers';
 
 type Mode = 'own' | 'behalf';
@@ -70,6 +70,8 @@ const EMPTY: F = {
   onBehalfReason: '',
 };
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
+/** Preview blocks on these fields mean "not filled in yet" — see the error section below. */
+const COMPLETION_FIELDS = new Set(['reason', 'attachmentFileIds', 'onBehalfReason']);
 
 export default function ApplyLeaveForm({
   form,
@@ -139,6 +141,7 @@ export default function ApplyLeaveForm({
   };
 
   // ---- live preview ------------------------------------------------------------------------
+  const reasonGiven = f.reason.trim() !== '';
   const ready = Boolean(form && f.leaveTypeId && ISO.test(f.startDate) && ISO.test(f.endDate) && (mode === 'own' || employee));
   React.useEffect(() => {
     if (!ready) {
@@ -185,9 +188,10 @@ export default function ApplyLeaveForm({
       alive = false;
       window.clearTimeout(t);
     };
-    // reason does not change the count; only re-check on the inputs that do
+    // The reason is sent so a "reason required" block clears once it is typed (CT-D-05): re-check
+    // when it goes from empty to filled or back, not on every keystroke.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, f.leaveTypeId, f.startDate, f.startSession, f.endDate, f.endSession, f.expectedConfinementDate, f.childBorn, f.childBirthDate, files.length, employee?.id, retry]);
+  }, [ready, reasonGiven, f.leaveTypeId, f.startDate, f.startSession, f.endDate, f.endSession, f.expectedConfinementDate, f.childBorn, f.childBirthDate, files.length, employee?.id, retry]);
 
   if (!form) {
     return (
@@ -217,10 +221,16 @@ export default function ApplyLeaveForm({
   }
 
   // ---- errors: preview blocks + server submit errors, keyed by field --------------------------
-  const blocks = preview?.blocks ?? [];
+  /** local (client) errors show once the user has tried to submit */
+  const submitTried = () => Object.keys(submitFieldErrors).length > 0 || submitError !== null;
+  // Blocks on fields the user fills in after the dates (reason, document, on-behalf reason) are
+  // "not finished yet", not rule refusals: they neither disable Submit nor show before the user
+  // presses it (CT-D-05 / CT-D-07). Submit then runs the local checks and highlights them.
+  const allBlocks = preview?.blocks ?? [];
+  const blocks = allBlocks.filter((b) => !b.field || !COMPLETION_FIELDS.has(b.field));
   const warnings = preview?.warnings ?? [];
   const fieldErr: Record<string, string> = { ...submitFieldErrors };
-  for (const b of blocks) if (b.field && !fieldErr[b.field]) fieldErr[b.field] = b.message;
+  for (const b of submitTried() ? allBlocks : blocks) if (b.field && !fieldErr[b.field]) fieldErr[b.field] = b.message;
   const attachmentRequired = preview?.attachmentRequired ?? (type?.attachmentRule === 'always');
   const reasonRequired = Boolean(type?.reasonRequired);
   const localErrors: Record<string, string> = {};
@@ -229,8 +239,6 @@ export default function ApplyLeaveForm({
   if (type?.requiresConfinementDate && !f.expectedConfinementDate) localErrors.expectedConfinementDate = 'Enter the expected confinement date.';
   if (mode === 'behalf' && f.onBehalfReason.trim().length < 10) localErrors.onBehalfReason = 'Reason for acting on behalf must be at least 10 characters.';
   if (mode === 'behalf' && !employee) localErrors.employeeId = 'Choose the employee.';
-  /** local (client) errors show once the user has tried to submit */
-  const submitTried = () => Object.keys(submitFieldErrors).length > 0 || submitError !== null;
 
   const canSubmit = ready && pState === 'idle' && preview !== null && blocks.length === 0 && (warnings.length === 0 || ack) && !saving;
 
@@ -368,9 +376,12 @@ export default function ApplyLeaveForm({
         <PanelRow label="This application" value={pState === 'loading' ? '…' : daysText(preview?.days)} strong />
       ) : (
         <>
-          <PanelRow label="Available now" value={pState === 'loading' || !balance ? '…' : formatDays(balance.availableNow)} />
-          <PanelRow label="This application" value={pState === 'loading' || !balance ? '…' : `−${formatDays(balance.thisApplication)}`} />
-          <PanelRow label="Pending" value={pState === 'loading' || !balance ? '…' : `−${formatDays(balance.pending)}`} />
+          {/* One reconciled set of figures, all as at the leave's end date — the same "available to apply"
+              figure the "Not enough balance" check uses (CT-D-04). */}
+          <PanelRow label={`Balance at ${formatDate(f.endDate)}`} value={pState === 'loading' || !balance ? '…' : formatDays(balance.availableNow)} />
+          <PanelRow label="Other pending applications" value={pState === 'loading' || !balance ? '…' : lessDays(balance.pending)} />
+          <PanelRow label="Available to apply" value={pState === 'loading' || !balance ? '…' : formatDays((Number(balance.availableNow) - Number(balance.pending)).toFixed(1))} strong />
+          <PanelRow label="This application" value={pState === 'loading' || !balance ? '…' : lessDays(balance.thisApplication)} />
           <Divider sx={{ my: 0.5 }} />
           <PanelRow
             label="Available after"
@@ -380,7 +391,7 @@ export default function ApplyLeaveForm({
           />
           {balance?.earnedToDate && (
             <Typography variant="caption" color="text.secondary" component="p">
-              (Earned to date at {formatDate(balance.earnedToDateAt)}: {formatDays(balance.earnedToDate)})
+              Annual leave builds up month by month: {formatDays(balance.earnedToDate)} earned by {formatDate(f.endDate)}.
             </Typography>
           )}
           {balance?.pool && (

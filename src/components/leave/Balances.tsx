@@ -39,7 +39,7 @@ import EmptyState from '../EmptyState';
 import { useToast } from '../ToastProvider';
 import DateText from '../DateText';
 import { formatDate } from '@/lib/format';
-import { DaysCell, PanelRow, formatDays, formatSignedDays } from './common';
+import { DaysCell, PanelRow, formatDays, formatSignedDays, lessDays } from './common';
 import { MyLeaveTabs } from './MyLeave';
 import { LEDGER_FILTERS } from './filters';
 
@@ -75,8 +75,8 @@ export function BalanceCardView({ c, ledgerHref }: { c: BalanceCard; ledgerHref?
               <PanelRow label="Carried forward" value={formatDays(c.carriedForward)} />
               <PanelRow label="Earned (credits)" value={formatDays(c.earned)} />
               <PanelRow label="Adjustments" value={formatSignedDays(c.adjustments)} />
-              <PanelRow label="Taken" value={`−${formatDays(c.taken)}`} />
-              <PanelRow label="Pending" value={`−${formatDays(c.pending)}`} />
+              <PanelRow label="Taken" value={lessDays(c.taken)} />
+              <PanelRow label="Pending" value={lessDays(c.pending)} />
               <PanelRow label="Expired / forfeited" value={formatDays(c.expiredForfeited)} />
               <PanelRow label="Balance" value={formatDays(c.balance)} strong />
               {c.earnedToDate && <PanelRow label="Earned to date (accrual)" value={formatDays(c.earnedToDate)} tone="muted" />}

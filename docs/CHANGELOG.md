@@ -9,6 +9,33 @@ Convention: `PATCH` bumps per commit · `MINOR` bump at each wave/gate milestone
 
 ## [Unreleased]
 
+## [0.2.17] — 2026-12-14 — W3-004 click-through fix round
+### Fixed
+- `/my/holidays` and `/notifications` no longer crash (CT-D-01/02): list filter defaults moved to a plain module.
+- Apply leave: entering the reason after the dates no longer leaves Submit disabled; the reason / document
+  prompts appear only after Submit is pressed (CT-D-05/07). The balance panel now reconciles to the
+  "Not enough balance" check (CT-D-04).
+- Leave balances agree on every screen (CT-D-10): My Team and the employee profile use the same balance
+  function as the balance screens; Team balances show "Entitled to date" so Entitled − Taken − Pending =
+  Available. Sick and Hospitalisation leave are always the full yearly entitlement, never accrued monthly
+  (migration `w3_004_statutory_medical_no_accrual`).
+- "−0.0" shown as "0.0" (CT-D-03); "Waiting for Waiting for" (CT-D-06); password lockout text uses the real
+  settings (CT-D-08); change requests show bank names and labels and hide unchanged fields, pickers show
+  status labels (CT-D-09); claim KPI money totals exclude withdrawn and rejected claims (CT-D-13);
+  notification templates are Super Admin only, with a Template column to tell N-06 / N-14 rows apart
+  (CT-D-12); `/leave/ledger` without an employee opens Balances with a hint (CT-D-14).
+- Wording: "1 selected claim"; a not-yet-started delegation offers "Cancel"; the Employment-Act floor is
+  checked before the save confirmation on leave bands; tab hints no longer replace the tab's accessible name.
+### Changed
+- Admin Dashboard: compact KPI tiles (smaller number, two-line label, tighter grid) — all seven HR tiles fit
+  one row on a 1440 px screen.
+### Added
+- `tests/unit/w3-004-fix-round.test.mjs` (7 regression checks, incl. "no Server Component imports a value
+  from a 'use client' module"); `scripts/seed-receipt-objects.mjs` (synthetic receipt images for pret-dev
+  seed claims, CT-D-11).
+- Decisions D38 (Sick / Hospitalisation leave never accrue monthly) and D39 (an Admin who applies leave
+  on behalf may approve it).
+
 ## [0.2.16] — 2026-12-07 — Dashboard KPI cards restyled
 ### Changed
 - Admin Dashboard: all KPI cards (HR and Claims) use the pastel card style of the All Employees

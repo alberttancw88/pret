@@ -1,5 +1,5 @@
 import 'server-only';
-import { sql, withUserTx, type Tx } from '../db';
+import { sql, withJobTx, withUserTx, type Tx } from '../db';
 import type { CurrentUser, Role } from '../auth/current-user';
 import { getUserContext } from '../auth/current-user';
 import { authorize, iso, likeTerm } from '../lib/action-helpers';
@@ -245,6 +245,13 @@ export async function getNotificationPreferences(): Promise<NotificationPreferen
 
 export async function getAccountSettings(): Promise<AccountSettings> {
   const { ctx, user } = await authorize(ANY);
+  // The lockout rule is shown to every user (CT-D-08) but security_settings is admin-readable only:
+  // read just these two numbers with the job connection, same values the sign-in / change-password checks use.
+  const lockout = await withJobTx('account-lockout-text', async (tx) => {
+    const r = (await sql<{ t: number; m: number }>`select coalesce(s.lockout_threshold, 5) as t, coalesce(s.lockout_minutes, 30) as m
+        from (select 1) one left join app.security_settings s on s.id = 1`.execute(tx)).rows[0];
+    return { threshold: r?.t ?? 5, minutes: r?.m ?? 30 };
+  });
   return withUserTx(ctx, async (tx) => {
     const p = (await sql<R>`select * from app.current_user_profile()`.execute(tx)).rows[0] ?? {};
     const privileged = user.roles.includes('ADM') || user.roles.includes('SA');
@@ -257,6 +264,7 @@ export async function getAccountSettings(): Promise<AccountSettings> {
         note: 'Reset requires a Super Admin.',
       },
       passwordPolicy: { minLength: PASSWORD_MIN_LENGTH, maxLength: PASSWORD_MAX_LENGTH, rules: [...PASSWORD_RULES] },
+      lockout,
     };
   });
 }

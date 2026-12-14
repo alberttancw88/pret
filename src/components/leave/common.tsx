@@ -26,6 +26,11 @@ import { formatDate } from '@/lib/format';
 import type { Option } from '../forms/fields';
 
 export { formatDays, formatSignedDays };
+/** A deduction row ("Taken −2.0"); zero shows as "0.0", never "−0.0" (CT-D-03). */
+export const lessDays = (x: number | string | null | undefined) => {
+  const t = formatDays(x);
+  return t === '' || Number(t) === 0 ? (t === '' ? '' : '0.0') : `−${t}`;
+};
 
 /** "8.5 days" / compact "8.5 d". */
 export const daysText = (d: string | number | null | undefined, unit: 'days' | 'd' = 'days') => {

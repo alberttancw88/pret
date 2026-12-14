@@ -617,7 +617,7 @@ export async function applicationDetail(tx: Tx, refNo: string): Promise<LeaveApp
     childBirthDate: isOwn || isAdmin ? a.child_birth_date : null, contactPhone: a.contact_phone,
     cover: cover ? personRef(cover.id, cover.employee_no, cover.full_name, cover.preferred_name) : null, isEmergency: a.is_emergency,
     onBehalfByName: onBehalfName, onBehalfReason: isOwn || isAdmin ? a.on_behalf_reason : null,
-    status: a.status, level: a.current_level, levels: a.total_levels, trail, waitingFor: waiting ? `Waiting for ${waiting.approverName}` : null,
+    status: a.status, level: a.current_level, levels: a.total_levels, trail, waitingFor: waiting ? waiting.approverName : null,
     mcStatus: isAdmin ? a.mc_status : null, mcCheckedByName: mcBy, mcCheckedAt: isAdmin ? iso(a.mc_checked_at) : null,
     submittedAt: iso(a.submitted_at)!, decidedAt: iso(a.decided_at), cancellationRequestedAt: iso(a.cancellation_requested_at),
     cancelledAt: iso(a.cancelled_at), cancelReason: a.cancel_reason ?? a.cancellation_reason, attachmentPending: a.attachment_pending,
@@ -964,7 +964,10 @@ export async function balanceListFor(tx: Tx, params: BalanceListParams, all: boo
     const cells: BalanceListRow['cells'] = {};
     for (const t of types) {
       const b = (await sql<{ b: R }>`select app.leave_balance_view(${r.id}::uuid, ${t.id}::uuid, ${year}, ${asAt}::date) as b`.execute(tx)).rows[0]!.b;
-      cells[t.id] = { entitled: d1(b.entitled), taken: d1(b.taken), pending: d1(b.pending), available: d1(b.available) };
+      // "Entitled to date" = what the row's Available is built from (earned to date under accrual, plus carry-forward,
+      // credits and adjustments, less expired), so Entitled − Taken − Pending = Available on every row (CT-D-10).
+      const toDate = Number(b.available) + Number(b.taken) + Number(b.pending);
+      cells[t.id] = { entitled: b.has_balance === false ? d1(b.entitled) : toDate.toFixed(1), taken: d1(b.taken), pending: d1(b.pending), available: d1(b.available) };
     }
     out.push({ employee: personRef(r.id, r.employee_no, r.full_name, r.preferred_name), department: { id: r.department_id, label: r.dept },
       location: { id: r.work_location_id, label: r.loc }, monthsOfService: r.months, cells });
@@ -1117,7 +1120,10 @@ export async function teamLeaveSummariesTx(tx: Tx, employeeIds: string[]): Promi
   const days = await sql<R>`select d.employee_id, d.leave_date, d.session::text as session from app.leave_application_days d join app.leave_applications a on a.id = d.application_id
       where d.employee_id = any(${employeeIds}::uuid[]) and d.leave_date between ${today}::date and ${weekEnd}::date and d.weight > 0
         and a.status in ('approved','cancellation_pending') order by d.leave_date`.execute(tx);
-  const sums = await sql<R>`select s.employee_id, t.code, s.available from app.leave_balance_summary s join app.leave_types t on t.id = s.leave_type_id
+  // Same "available" as My balances / Team balances / Apply (app.leave_balance as at today), not the
+  // summary cache's full-year figure — the two disagreed under accrual (CT-D-10).
+  const sums = await sql<R>`select s.employee_id, t.code, app.leave_balance_view(s.employee_id, t.id, ${year}::int, ${today}::date) ->> 'available' as available
+      from app.leave_balance_summary s join app.leave_types t on t.id = s.leave_type_id
       where s.employee_id = any(${employeeIds}::uuid[]) and s.leave_year = ${year} and t.code in ('AL','SL','RL')`.execute(tx);
   const pend = await sql<R>`select employee_id, count(*)::int as n from app.leave_applications where employee_id = any(${employeeIds}::uuid[]) and status in ('pending','cancellation_pending')
       group by employee_id`.execute(tx);

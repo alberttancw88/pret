@@ -1,5 +1,7 @@
 'use client';
 
+import { NOTIFICATION_FILTERS } from '@/components/portal/filters';
+
 // G5 · S-GL-07 · /notifications · F-PRT-13, F-NTF-02 · US-PORTAL-013 — own notifications only.
 // Filters: Read status (All / Unread / Read) · Category · Received from–to · search (title, summary).
 // Columns: Status dot · Title (link → deep link, marks read) · Summary · Category · Received (dd/mm/yyyy HH:mm).
@@ -26,8 +28,6 @@ import DateText from '../DateText';
 import { useToast } from '../ToastProvider';
 import { formatDateTime } from '@/lib/format';
 import { announceUnreadCount } from '../shell/AppShell';
-
-export const NOTIFICATION_FILTERS = { q: '', read: 'all', categories: '', dateFrom: '', dateTo: '' };
 
 function Dot({ unread }: { unread: boolean }) {
   return (

@@ -9,6 +9,10 @@ Convention: `PATCH` bumps per commit · `MINOR` bump at each wave/gate milestone
 
 ## [Unreleased]
 
+## [0.2.18] — 2026-12-14 — Click-through retest recorded
+### Changed
+- QA docs: employee and manager retests of the fixed steps (0.7, 1.7, 2.6, 2.14) pass on v0.2.17.
+
 ## [0.2.17] — 2026-12-14 — W3-004 click-through fix round
 ### Fixed
 - `/my/holidays` and `/notifications` no longer crash (CT-D-01/02): list filter defaults moved to a plain module.

@@ -229,4 +229,4 @@ Legend for the Role column: EMP, MGR, ADM, SA. Seed facts used (from `supabase/s
 | SA (Albert) | PENDING | | | | |
 
 Not run: 1.6, 1.27; 3.4, 3.7, 3.13, 3.14, 3.18, 3.28, 3.29, 3.37, 3.42, 3.49, 3.54, 3.55; 5.3, 5.5.
-Defect details: `docs/qa/gate-3-qa-signoff.md` §3a. Step notes: `docs/qa/click-through-results-2026-12.md`.
+Defect details: `docs/qa/gate-3-qa-signoff.md` §3a. **All 14 fixed in W3-004 (v0.2.17); 0.7, 1.7, 2.6 and 2.14 re-run 14/12/2026 and pass.** Step notes: `docs/qa/click-through-results-2026-12.md`.

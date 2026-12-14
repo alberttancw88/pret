@@ -124,7 +124,7 @@ Should:
 | SA | Albert | PENDING | | | Includes checking the MyKad reveal log entry made in step 3.6 |
 
 Click-through verdict (07–08/12): **not yet shippable** — four High defects (CT-D-01, 02, 05, 10).
-**Update 08/12/2026:** all 14 defects fixed in W3-004 and retested as ADM on localhost (v0.2.16 + fixes, production build). Still to retest with the EMP and MGR logins: 1.7, 0.7, 2.6, 2.14 (receipt viewer); Super Admin steps (section 4) and the CT-D-12 Template column remain with Albert.
+**Update 08/12/2026:** all 14 defects fixed in W3-004 and retested as ADM on localhost (v0.2.16 + fixes, production build). **Retest 14/12/2026 (v0.2.17, production build on localhost):** EMP SMP-04 — 0.7 `/notifications` PASS (4 rows), 1.7 `/my/holidays` PASS, Home and My balances agree (AL 9.5 available, SL 14.0), admin URLs still 404; MGR SMP-03 — 2.6 PASS (`/team` and `/team/balances` both AL 3.5 / SL 14.0 for SMP-05; Entitled to date − Taken − Pending = Available), LV-2026-00005 trail "Waiting for Any Admin" (no duplicate), 2.14 PASS (receipt viewer opens the synthetic receipt). Super Admin steps (section 4) and the CT-D-12 Template column remain with Albert.
 
 ## 8. Files delivered by QA
 

@@ -8,6 +8,7 @@
 // leave (approver/ADM) · Maternity allowance (HR only) · MC verified (ADM/SA) · Approval trail (LA19) · History ·
 // actions by role and state (server `task` / `cancellationTask` / `can`). Own item → "You can't decide your own leave."
 // Concurrency: "Already decided by {name} at dd/mm/yyyy HH:mm" and the actions disappear.
+import { R10_SIMPLIFIED } from '@/lib/r10-scope';
 import * as React from 'react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -192,7 +193,7 @@ export default function LeaveApplicationView({ app, mode, backHref }: { app: Lea
           Cancel on behalf
         </Button>
       )}
-      {app.can.reassign && (
+      {app.can.reassign && !R10_SIMPLIFIED && (
         <Button variant="text" component={NextLink} href="/leave/delegations#reassign">
           Reassign approver
         </Button>

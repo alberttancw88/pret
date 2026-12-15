@@ -188,3 +188,27 @@ Cross-role
 - 5.5 PASS — Save with the network failing (fetch rejected): "Something went wrong. Your preferences were not saved.", no crash page
 
 Data changes in pret-dev (14/12): SMP-08 bank → ••••0088 holder "SAMPLE PERSON OTHER" (synthetic); CR-2026-00002 created+cancelled; SMP-07 position changed+reverted; CL-2026-00008 submitted on behalf (pending); CL-2026-00009 New draft with a late override; holiday added+deleted; SMP-01 data-export file generated (not downloaded).
+
+## SA steps (section 4), run with Albert 14/12/2026 — v0.2.19, localhost (pret-dev)
+Albert signed in with his own SA account in the Browser pane; the Delivery Lead drove the steps.
+- 4.1 PASS w/ known gap — SA nav adds Audit & access log, Access review, Privacy notice, Notification log, Notification templates, Settings; Users & access includes "Invite external administrator". DSR / Breach / Retention absent (QA-D-02, see 4.15).
+- 4.2 PARTIAL → CT-D-19 — step-3.6 reveal found (filter Action = Reveal): 08/12/2026 08:02:54 (stored 00:02:54 UTC, so Malaysia time ✓), actor SMP-01 (ADM, MGR, EMP), reason Payroll, category Identity, field nric; detail dialog states log is append-only. **But** the entry shows only "employee / 1 employee(s)" — it does not name SMP-03, and searching entity reference "SMP-03" finds nothing (entity_ref not recorded on reveal entries).
+- 4.3 PASS — row menu offers only "View entry"; DB triggers block UPDATE / DELETE / TRUNCATE on audit.audit_log, audit.access_log and audit.daily_seals.
+- 4.4 PASS — monthly review (Nov 2026): 2 privileged-role-change flags, 4 users with roles / last login / days since login, external users section (none), Mark reviewed + CSV.
+- 4.5 PASS — all 4 users with type, linked employee, roles, status, last login, MFA; no external admins exist yet.
+- 4.12 RECORDED — MFA required for privileged roles = **OFF** (D32: must be ON for production); idle time-out 120 min (employees) / 60 min (Admin, SA); lockout 5 attempts / 10 min; invite link 72 h; allowed login domain interact.com.my.
+- 4.14 PASS — 40 templates incl. Template column (CT-D-12 fix); none contains NRIC / MyKad / account number / salary / diagnosis text; editor states those placeholders are not available. Low: N-41 preview subject uses the generic sample "Leave to approve…" (sample {title} is not event-specific) — CT-D-20.
+- 4.15 KNOWN GAP (QA-D-02) — /privacy/dsr, /privacy/incidents, /privacy/retention → 404; /privacy/notice → 200.
+- 4.16 N/A — MFA off on pret-dev (D32).
+- Note: one /audit request returned 500 from a transient DNS failure on the test Mac (ENOTFOUND for the Supabase pooler); retried fine — not an app defect.
+- 4.6 PASS (15/12/2026): SMP-04 disabled with a reason → status Disabled, auth ban set (sign-in refused; checked in the database rather than by signing in as SMP-04, so Albert's session was kept); re-enabled → Active, ban cleared. **Cleanup done.**
+- 4.7 PASS (15/12/2026): own account page shows "You can't change your own roles or status"; no Save roles button; `setUserRoles` refuses self-change on the server.
+- 4.9 PASS (15/12/2026): external admin `qa-external-4-9@example.invalid` (QA Dummy External Admin, provider QA Test Provider, access 15/12/2026–31/01/2027) created as Invited, role Admin · External only (no EMP/MGR offered); invitation `sent_at` empty, nothing in the email outbox (delivery restricted, D36). The record stays (expires 31/01/2027); remove before go-live with the other QA logins.
+- Note: the date field takes typed digits only key-by-key in the browser tool — tool quirk, not an app bug. 4.4, 4.11, 4.14 removed and 4.8, 4.10, 4.13 dropped by D40 (see checklist).
+
+### W3-006 — R1.0 simplification (D40) and CT-D-19, retested on localhost 14/12/2026 (SA session)
+- Nav: 50 links; none of the 17 hidden routes appear. Hidden routes (incl. sub-routes such as `/approvals/credits/{no}`, `/notifications/templates/{code}`) → 404 "Not found or no access"; 15 core routes → 200.
+- Home has no "Request replacement credit" tile; My Leave has no Credits tab; Approvals has no Replacement credits tab; Account has Password / Notifications / Two-factor only; Settings and Claims settings have no "Super Admin approval of disbursement batches" switch; Reports catalogue has no Replacement leave report.
+- `/approvals/claims/CL-2026-00009` → APPLY LATE OVERRIDE opens the override dialog on the claim with SMP-06 filled in (line already overridden in 3.29); cancelled, nothing changed.
+- CT-D-19 fixed: `/audit` Action = Reveal, search "SMP-03" → the 08/12/2026 08:02:54 entry, shown as "employee SMP-03" (older rows resolved from the record; new rows store the employee no.).
+- CT-D-20 (Low, template preview sample subject) closed without fix — templates screen hidden by D40.

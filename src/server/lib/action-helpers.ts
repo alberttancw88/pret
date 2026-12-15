@@ -4,6 +4,7 @@ import { getUserContext, requireUser, type CurrentUser, type Role } from '../aut
 import { sql, toPretError, type Tx, type UserTxContext } from '../db';
 import type { ActionFail } from '../contracts/common';
 import { scheduleDispatch } from '../email/dispatch';
+import { R10_HIDDEN_MESSAGE } from '@/lib/r10-scope';
 
 // Shared plumbing for W2-002 queries and Server Actions (not a 'use server' module).
 
@@ -306,4 +307,10 @@ export function stamps(
 export function likeTerm(q: string | undefined | null): string | null {
   if (!q) return null;
   return `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+}
+
+/** D40: Server Actions of screens hidden in Release 1.0 refuse (see src/lib/r10-scope.ts). */
+export { R10_SIMPLIFIED } from '@/lib/r10-scope';
+export function r10Hidden(): ActionFail {
+  return fail(R10_HIDDEN_MESSAGE);
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { R10_SIMPLIFIED } from '@/lib/r10-scope';
 import { requireUser } from '@/server/auth/current-user';
 import { getInboxCounts, listInbox } from '@/server/queries/approvals';
 import { INBOX_TABS, type InboxParams, type InboxTab } from '@/server/contracts/approvals';
@@ -21,7 +22,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const user = await requireUser(['MGR', 'ADM', 'SA']);
   const sp = await searchParams;
   const isAdmin = user.roles.includes('ADM') || user.roles.includes('SA');
-  const tabs: InboxTab[] = INBOX_TABS.filter((t) => t !== 'batches' || user.roles.includes('SA'));
+  const tabs: InboxTab[] = INBOX_TABS.filter((t) => (t !== 'batches' || user.roles.includes('SA')) && !(R10_SIMPLIFIED && t === 'credits'));
   const raw = spValue(sp, 'tab') as InboxTab | undefined;
   const tab: InboxTab = raw && tabs.includes(raw) ? raw : 'leave';
   const lp = readListParams(sp, { filters: INBOX_FILTERS, sort: { key: 'applied', direction: 'asc' } });

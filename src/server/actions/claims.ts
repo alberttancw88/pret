@@ -14,7 +14,7 @@ import type { Role } from '../auth/current-user';
 import { writeAccess } from '../audit';
 import { fieldCrypto } from '../crypto';
 import { confirmUpload, getDownloadUrl, readFilesForBundle, requestUpload, storeGeneratedFile } from '../storage';
-import { dbFail, fail, NO_ACCESS, runAction, type Authorized, type Input } from '../lib/action-helpers';
+import { dbFail, fail, NO_ACCESS, runAction, type Authorized, type Input, r10Hidden, R10_SIMPLIFIED } from '../lib/action-helpers';
 import type { ActionFail } from '../contracts/common';
 import { csvDate, csvDateTime, csvFile } from '../lib/csv';
 import {
@@ -192,7 +192,7 @@ export async function updateClaimPolicy(input: Input): Promise<ActionResult> {
       await sql`insert into app.gl_mappings (purpose, gl_account_code) values ('claims_payable', ${d.claimsPayableGl})
         on conflict (purpose) do update set gl_account_code = excluded.gl_account_code`.execute(tx);
     }
-    if (d.saBatchApprovalRequired !== undefined) {
+    if (d.saBatchApprovalRequired !== undefined && !R10_SIMPLIFIED) { // D40: control hidden in R1.0, stays off
       const isSa = (await sql<{ s: boolean }>`select app.is_sa() as s`.execute(tx)).rows[0]?.s;
       const cur = (await sql<{ s: boolean }>`select sa_batch_approval_required as s from app.security_settings where id = 1`.execute(tx)).rows[0]?.s;
       if (cur !== d.saBatchApprovalRequired) {
@@ -386,6 +386,7 @@ function stableKey(base: string, i: number): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 export async function validateBulkClaims(input: Input): Promise<ActionResult<BulkClaimPreview>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return act(ADMIN, bulkClaimsSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => {
     const out: BulkClaimPreview['rows'] = [];
     for (const g of bulkGroups(d.rows)) {
@@ -409,6 +410,7 @@ export async function validateBulkClaims(input: Input): Promise<ActionResult<Bul
   }));
 }
 export async function submitBulkClaims(input: Input): Promise<ActionResult<BulkClaimResult>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return act(ADMIN, bulkClaimsSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => {
     const claims: BulkClaimResult['claims'] = [];
     let i = 0;
@@ -452,6 +454,7 @@ export async function applyLateOverride(input: Input): Promise<ActionResult<{ li
   })));
 }
 export async function exportLateOverridesCsv(params: Input): Promise<ActionResult<CsvFile>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return act(ADMIN, lateOverrideListParamsSchema, params, async (p, { ctx }) => withUserTx(ctx, async (tx) => {
     const { rows } = await lateOverrideRows(tx, p, true);
     await writeAccess(tx, { action: 'export', entityType: 'claim_late_overrides', recordCount: rows.length });

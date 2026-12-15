@@ -6,6 +6,7 @@
 // Columns Reference › · Type · From · To · Days · Status (Pending L1/L2) · Emergency · Submitted · Decided by / at · ⋮
 // Row actions: Pending → WITHDRAW · Approved & future & LT30 → CANCEL LEAVE · Approved & started → REQUEST CANCELLATION.
 // APPLY LEAVE · EXPORT .CSV · CLEAR · SEARCH. Default sort From desc, 25 rows.
+import { R10_SIMPLIFIED } from '@/lib/r10-scope';
 import * as React from 'react';
 import NextLink from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -38,7 +39,7 @@ export function MyLeaveTabs() {
     <Tabs value={value} variant="scrollable" allowScrollButtonsMobile aria-label="My leave sections" sx={{ mb: 2, minHeight: 44 }}>
       <Tab value="applications" label="Applications" component={NextLink} href="/my/leave" sx={{ minHeight: 44 }} />
       <Tab value="balances" label="Balances" component={NextLink} href="/my/leave/balances" sx={{ minHeight: 44 }} />
-      <Tab value="credits" label="Credits" component={NextLink} href="/my/leave/credits" sx={{ minHeight: 44 }} />
+      {!R10_SIMPLIFIED && <Tab value="credits" label="Credits" component={NextLink} href="/my/leave/credits" sx={{ minHeight: 44 }} />}
     </Tabs>
   );
 }

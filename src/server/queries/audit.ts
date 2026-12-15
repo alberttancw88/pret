@@ -32,7 +32,7 @@ function unionFor(from: string, to: string) {
       from audit.audit_log a where a.occurred_at >= ${fromTs(from)} and a.occurred_at < ${toTs(to)}
     union all
     select 'access', l.id::text, l.occurred_at, l.actor_user_id, l.actor_user_type::text, l.actor_roles, null, l.action::text,
-           l.entity_type, l.entity_id, l.entity_ref, l.employee_ids, l.data_categories::text[], l.reason
+           l.entity_type, l.entity_id, coalesce(l.entity_ref, case when l.entity_type = 'employee' then (select e.employee_no from app.employees e where e.id = l.entity_id) end) as entity_ref, l.employee_ids, l.data_categories::text[], l.reason
       from audit.access_log l where l.occurred_at >= ${fromTs(from)} and l.occurred_at < ${toTs(to)}) x`;
 }
 
@@ -113,7 +113,8 @@ export async function auditEntry(tx: Tx, ref: AuditEntryRef, reveal: boolean): P
   }
   const l = (await sql<AuditDb & { fields: string[]; record_count: number | null; ip: string | null; user_agent: string | null; request_id: string | null; file_id: string | null }>`
     select 'access'::text as source, l.id::text as id, l.occurred_at, l.actor_user_id, l.actor_user_type::text as actor_user_type, l.actor_roles,
-           null::text as actor_label, l.action::text as action, l.entity_type, l.entity_id, l.entity_ref, l.employee_ids,
+           null::text as actor_label, l.action::text as action, l.entity_type, l.entity_id,
+           coalesce(l.entity_ref, case when l.entity_type = 'employee' then (select e.employee_no from app.employees e where e.id = l.entity_id) end) as entity_ref, l.employee_ids,
            l.data_categories::text[] as data_categories, l.reason, l.fields, l.record_count, host(l.ip) as ip, l.user_agent,
            l.request_id::text as request_id, coalesce(l.file_id, l.export_file_id) as file_id
       from audit.access_log l where l.id = ${r.id}::bigint`.execute(tx)).rows[0];

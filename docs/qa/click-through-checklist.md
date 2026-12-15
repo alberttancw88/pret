@@ -26,13 +26,13 @@ Legend for the Role column: EMP, MGR, ADM, SA. Seed facts used (from `supabase/s
 | 0.5 | any | D, P | `/does-not-exist` | Type URL | Not-found page inside the shell, link back Home; no stack trace | |
 | 0.6 | any | D | bell | Click bell | Panel lists latest notifications with dd/mm/yyyy dates; "View all" opens `/notifications` | |
 | 0.7 | any | D | `/notifications` | Open; mark one read; filter Unread | Unread dot clears; count on the bell drops by 1; filter works | |
-| 0.8 | any | D | `/account` | Open Password tab, then Notifications, Delegation (MGR/ADM only) | Tabs per role; EMP has no Delegation tab | |
+| 0.8 | any | D | `/account` | Open Password tab, then Notifications | Tabs per role; **no Delegation tab for any role** (D40); ADM/SA also Two-factor | |
 | 0.9 | any | D | `/account` | Change password using a 6-char password | Rejected with the password-rule message (min length per policy) | |
 | 0.10 | any | D | `/privacy-notice` | Open | Page loads (current notice or "not yet published" message) | |
 | 0.11 | any | D | top bar | Sign out, then press browser Back | Lands on `/login`; Back does not show a signed-in page | |
 | 0.12 | any | D | any signed-in URL | Sign out, paste a signed-in URL (e.g. `/my/leave`) | Redirects to `/login` | |
 | 0.13 | any | D, P | `/directory` | Search "Sample"; open a colleague | Directory shows name, position, department, work contact only; no MyKad, bank, salary, DOB | |
-| 0.14 | any | D | `/org-chart` | Open | Chart renders, no personal fields beyond name/position | |
+| 0.14 | any | D | `/org-chart` | Type the URL | Not found (D40 — org chart hidden in R1.0) | |
 | 0.15 | any | P | `/manifest.webmanifest` | Open | JSON manifest, name PRET | |
 
 ## 1. EMP = SMP-04
@@ -68,7 +68,7 @@ Legend for the Role column: EMP, MGR, ADM, SA. Seed facts used (from `supabase/s
 | 1.28 | P | same | Submit a valid AL (3 days, far future) | Success toast, reference LV-yyyy-nnnnn, status Pending L1, routed to the direct manager | |
 | 1.29 | D | `/my/leave/{ref}` | Open the new application | Detail with status timeline; WITHDRAW button visible | |
 | 1.30 | D | same | WITHDRAW with confirm | Status Withdrawn; balance restored; **CLEANUP done** | |
-| 1.31 | D | `/my/leave/credits/new` | Request a replacement credit for a normal working day | Refused (not a rest day/holiday) | |
+| 1.31 | D | `/my/leave/credits/new` | — | *Removed by D40 (hidden in R1.0, 14/12/2026).* Replacement credits are hidden; the URL answers not found. | n/a |
 | 1.32 | D | `/my/leave/{ref of another employee}` | URL with an SMP-03 reference (take it from the MGR session) | Not found or no access | |
 
 ### 1C. Claims (US-CLAIM-005…011, US-PORTAL-006)
@@ -112,7 +112,7 @@ Legend for the Role column: EMP, MGR, ADM, SA. Seed facts used (from `supabase/s
 | 2.7 | D | `/team/claims` | View | Reportee claims; amounts RM 1,234.56; no bank info | |
 | 2.8 | D | **URL** `/team/SMP-04` (not a reportee — *corrected 08/12/2026: SMP-05 **is** SMP-03's reportee*) | Type | Not found / no access | P |
 | 2.9 | D | **URL** `/employees/{reportee no}` | Type | Not found / no access (profile only via /team) | |
-| 2.10 | D | `/approvals` | Open; tabs Leave, Cancellations, Replacement credits, Claims | Only reportee's items; counts match the badge | |
+| 2.10 | D | `/approvals` | Open; tabs Leave, Cancellations, Claims | Only reportee's items; counts match the badge; **no Replacement credits tab** (D40) | |
 | 2.11 | D | `/approvals/leave/{ref}` | Open a pending item (the reportee's; if none, ask ADM session to create one for the reportee via apply-on-behalf, CLEANUP afterwards) | Balance, overlaps, trail, APPROVE / REJECT | |
 | 2.12 | D | same | REJECT with an empty reason | Blocked; reason required | |
 | 2.13 | D | same | APPROVE | Moves to L2 (Any Admin) or Approved per workflow; N-01 to the next-level approvers. N-02 goes to the employee only on **final** approval (PRD §notifications). *Corrected 08/12/2026.* | P |
@@ -120,7 +120,7 @@ Legend for the Role column: EMP, MGR, ADM, SA. Seed facts used (from `supabase/s
 | 2.15 | D | `/approvals` | Select 2 items, bulk APPROVE | Per-item result list; failures shown individually | |
 | 2.16 | D | `/approvals/leave/{own ref}` (SMP-03's own application, take from `/my/leave`) | URL | No approve/reject controls (no self-approval) | |
 | 2.17 | D | `/my/claims/{own Submitted claim}` | Look for approval controls | None for own claim | |
-| 2.18 | D | `/account` Delegation tab | Add a delegation to a colleague for next week, then end it | Created and ended; N-17 notification; **CLEANUP done** | |
+| 2.18 | D | `/account` Delegation tab | — | *Removed by D40 (hidden in R1.0, 14/12/2026).* | n/a |
 | 2.19 | D | `/reports` | Open catalogue | Team reports only (e.g. Probation due, Leave balances, Who's on leave) scoped to reportees | |
 | 2.20 | D | **URL** `/reports/employee-master` or any admin-only report slug (from `/reports` for ADM) | Type | Not found / no access | |
 | 2.21 | P | `/approvals` | Approve from the phone | Row action reachable with one thumb; dialog is a bottom sheet; no horizontal scroll | |
@@ -143,7 +143,7 @@ Legend for the Role column: EMP, MGR, ADM, SA. Seed facts used (from `supabase/s
 | 3.11 | D | `/employees/SMP-03` Employment | Change the manager so a reporting loop would result (set SMP-03's manager to its own reportee) | Refused: loop / own manager rule | |
 | 3.12 | D | `/employees/change-requests` | Open SMP-04's pending bank change request (from step 1.51) | Review page shows before/after, account masked unless revealed; APPROVE / REJECT | |
 | 3.13 | D | `/employees/change-requests/{no}` | Approve a change request raised by ADM themselves (create one as SMP-01 first via `/my/profile/change-requests/new`) | No approve control for own request | |
-| 3.14 | D | `/employees/bulk-update` | Download template, upload a CSV with one invalid row, then valid | Preview shows row-level errors; COMMIT is disabled until there are 0 errors (all or none — US-EMP-022); fix the file, commit; **CLEANUP** by reverting the field | |
+| 3.14 | D | `/employees/bulk-update` | — | *Removed by D40 (hidden in R1.0, 14/12/2026).* Passed 14/12/2026 before it was hidden. | n/a |
 | 3.15 | D | `/leave/applications` | View | All applications; MC filter; bulk approve/decline; search/filter/pagination/CSV | |
 | 3.16 | D | `/leave/apply-on-behalf` | Apply AL for SMP-05 with reason < 10 chars | Blocked: reason ≥ 10 chars | |
 | 3.17 | D | same | Apply Sick Leave on behalf for SMP-05 dated 10 days back | Allowed for Admin, flagged back-dated | |
@@ -154,11 +154,11 @@ Legend for the Role column: EMP, MGR, ADM, SA. Seed facts used (from `supabase/s
 | 3.22 | D | `/leave/setup/types` | Edit Maternity to 60 days | Blocked: below Employment Act minimum (only SA can override with a reason) | |
 | 3.23 | D | `/leave/setup/bands` | Set Sick band 10 days for 0–2 years | Blocked (statutory min 14) | |
 | 3.24 | D | `/leave/year-end` | Open | Inside the 01/12–31/01 window the roll-over is offered but blocked until the next year's holiday calendar is published; outside the window it is refused. *Updated 08/12/2026 (run date is inside the window).* | P |
-| 3.25 | D | `/leave/delegations` | List | Shows all approver delegations; reassign an open approval to another approver | |
+| 3.25 | D | `/leave/delegations` | — | *Removed by D40 (hidden in R1.0, 14/12/2026).* | n/a |
 | 3.26 | D | `/claims` | View | KPI strip (counts + RM totals), header/line toggle, filters, CSV, XLSX | |
 | 3.27 | D | `/approvals/claims/{no of SMP-01's own Approved claim}` | View as ADM | No approve/cancel on own claim | |
 | 3.28 | D | `/claims/new-on-behalf` | Submit a claim for SMP-08 | Created on behalf; SMP-08 sees it; ADM cannot approve it | |
-| 3.29 | D | `/claims/late-overrides` | Apply override to a >60-day line of another employee | Reason ≥ 10 chars required; flagged "Late (override)" | |
+| 3.29 | D | `/approvals/claims/{no}` of another employee's New claim with a >60-day line | APPLY LATE OVERRIDE on the claim | Dialog opens with the employee filled in; reason ≥ 10 chars required; line flagged "Late (override)". (D40: the separate Late overrides list is hidden.) | |
 | 3.30 | D | `/claims/batches/new` | Create a month-end batch from the two Approved claims (include SMP-08 only if SMP-01 should not prepare their own claim; note whether SMP-01 own claim is allowed) | Batch PB-yyyy-nnn Draft; totals to the sen; **CLEANUP: cancel the batch** | |
 | 3.31 | D | `/claims/batches/{no}/payment-list` | Open | Full account numbers visible to ADM with "Viewing is logged" note; masked everywhere else | |
 | 3.32 | D | batch detail | Generate outputs (HLB list .xlsx/PDF, AutoCount .xlsx) | Totals check passes; files download; amounts RM with 2 dp, dates dd/mm/yyyy | |
@@ -185,25 +185,28 @@ Legend for the Role column: EMP, MGR, ADM, SA. Seed facts used (from `supabase/s
 | 3.53 | P | `/dashboard`, `/employees`, `/leave/applications`, `/claims` | View at 360 px | Lists become cards or scroll inside their own container; filter in a bottom sheet; no page-level horizontal scroll | |
 | 3.54 | D | any list | Header sort, rows-per-page 10/25/50/100, CLEAR | Works; "1–25 of N" accurate | |
 | 3.55 | D | all CSV/XLSX downloads from steps above | Open file | dd/mm/yyyy dates; RM with 2 dp; no MyKad/bank in lists; header row correct; Malay characters intact | |
+| 3.56 | D | **URL** each D40-hidden route (`src/lib/r10-scope.ts`) | Type | Each: not found, for every role; core routes still open | |
 
 ## 4. SA only — **[SA-ALBERT]** (Albert's login; nothing here can be done with the test logins)
 
+> **D40 (14/12/2026):** Albert asked to keep PRET simple and not overscope. Steps for screens hidden in Release 1.0 are marked removed; edge-case steps are dropped from the R1.0 run.
+
 | # | Viewport | Route | Action | Expected | Result |
 |---|---|---|---|---|---|
-| 4.1 | D | left nav | Expand | Everything ADM has plus Audit & access log, Access review, Privacy notice, DSR, Breach, Retention, Notification log, Templates; Users & access includes "Invite external administrator" | |
+| 4.1 | D | left nav | Expand | Everything ADM has plus Audit & access log, Privacy notice, Notification log; Users & access includes "Invite external administrator". **Not shown (D40):** Access review, Notification templates, Replacement credits, Delegations, Entitlement overrides, Approval workflows, Bulk entry, Late overrides, Bulk update, Grades, Work locations, Cost centres, Employee groups, Org chart | |
 | 4.2 | D | `/audit` | Filter by SMP-03 and by action "reveal" | Entry for step 3.6 (ADM revealed MyKad) with actor, reason, time dd/mm/yyyy HH:mm in Malaysia time; entry detail dialog shows before/after with sensitive values masked | |
 | 4.3 | D | `/audit` | Try to edit/delete a log row | No such control; audit is append-only | |
-| 4.4 | D | `/audit/access-review` | Open | Monthly review list of privileged users | |
+| 4.4 | D | `/audit/access-review` | — | *Removed by D40 (hidden in R1.0, 14/12/2026).* Passed 14/12/2026 before it was hidden. | n/a |
 | 4.5 | D | `/users` | View | All users, incl. SA and external admins | |
-| 4.6 | D | `/users/{SMP-01 user id}` | Disable then re-enable SMP-01 (or SMP-04) test login; check login | Disabled user cannot sign in; session ends on next request; **CLEANUP: re-enable** | |
-| 4.7 | D | same | Grant a role to Albert's own account | Refused (no self-grant) | |
-| 4.8 | D | same | Grant MGR/ADM to SMP-04, observe, then revoke | Takes effect on next request; **CLEANUP: revoke** | |
-| 4.9 | D | `/users/new?type=external` | Create an external administrator (use a dummy `@example.invalid` address; do not send) | Created without sending email (D36); no EMP/MGR roles possible | |
-| 4.10 | D | `/leave/setup/types` | Set Maternity to 60 days with a reason | Allowed only with logged override reason; **CLEANUP: restore 98** | |
-| 4.11 | D | `/claims/setup/settings` | Toggle "batch needs SA approval" on; submit a batch for approval as ADM (session 3), approve as SA | ADM cannot approve; SA approves; N-26 / N-27 sent in-app; **CLEANUP: toggle off** | |
+| 4.6 | D | `/users/{SMP-01 user id}` | Disable then re-enable SMP-01 (or SMP-04) test login; check login | Disabled user cannot sign in; session ends on next request; **CLEANUP: re-enable** | PASS 15/12 (SMP-04; re-enabled) |
+| 4.7 | D | same | Grant a role to Albert's own account | Refused (no self-grant) | PASS 15/12 |
+| 4.8 | D | same | — | *Dropped from the R1.0 run (D40 — edge case; role grants are covered by 4.6/4.7 and 3.42).* | n/a |
+| 4.9 | D | `/users/new?type=external` | Create an external administrator (use a dummy `@example.invalid` address; do not send) | Created without sending email (D36); no EMP/MGR roles possible | PASS 15/12 (qa-external-4-9@example.invalid; remove before go-live) |
+| 4.10 | D | `/leave/setup/types` | — | *Dropped from the R1.0 run (D40 — the statutory floor block is covered by 3.22).* | n/a |
+| 4.11 | D | `/claims/setup/settings` | — | *Removed by D40 (hidden in R1.0, 14/12/2026).* Super Admin batch approval stays off; the switch is hidden. | n/a |
 | 4.12 | D | `/settings` | Review sign-in security (MFA required for privileged roles, idle time-out, lockout) | Record current values; **D32: MFA is OFF on pret-dev — must be ON for production** | |
-| 4.13 | D | `/organisation/company` | Edit statutory numbers | SA only; audit entry created | |
-| 4.14 | D | `/notifications/templates` | Open a template | View; PDPA-safe wording (no MyKad, bank, salary, medical in email text) | |
+| 4.13 | D | `/organisation/company` | — | *Dropped from the R1.0 run (D40 — SA-only edit already shown read-only for ADM in 3.36).* | n/a |
+| 4.14 | D | `/notifications/templates` | — | *Removed by D40 (hidden in R1.0, 14/12/2026).* Templates keep their defaults; PDPA-safe wording passed 14/12/2026 before hiding. | n/a |
 | 4.15 | D | `/privacy/dsr`, `/privacy/incidents`, `/privacy/retention` | Open | **Expected per inventory: pages exist. Actual (QA-D-02): not found.** | |
 | 4.16 | D | MFA | Sign in with MFA on a privileged account (when D32 is reversed) | TOTP enrolment, verify, aal2 session; admin screens refused at aal1 | |
 

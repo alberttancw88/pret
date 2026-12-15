@@ -13,7 +13,7 @@ import type { Role } from '../auth/current-user';
 import { writeAccess } from '../audit';
 import { fieldCrypto, protectIdentifier, type FieldRef } from '../crypto';
 import { confirmUpload, getDownloadUrl, requestUpload } from '../storage';
-import { fail, hasRole, NO_ACCESS, runAction, type Input } from '../lib/action-helpers';
+import { fail, hasRole, NO_ACCESS, runAction, type Input, r10Hidden, R10_SIMPLIFIED } from '../lib/action-helpers';
 import { csvDate, csvDateTime, csvFile } from '../lib/csv';
 import { companyName, createEmployeeUser, createInvitation, deliverInvitation, inviteMessage, setInviteSchedule } from '../lib/invites';
 import { parseBulkUpdateCsv, splitGroups, EMPLOYEE_NO_HEADER } from '../lib/bulk-update-csv';
@@ -1349,6 +1349,7 @@ async function evaluateBulk(tx: Tx, d: z.output<typeof bulkUpdateSchema>): Promi
 }
 
 export async function downloadBulkUpdateTemplate(input: Input): Promise<ActionResult<CsvFile>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, bulkTemplateSchema, input, async (d, { ctx }) =>
     withUserTx(ctx, async (tx) => {
       const r = await sql<{ employee_no: string; mgr: string | null; dept: string; pos: string; grade: string; loc: string; pat: string; groups: string | null }>`
@@ -1371,10 +1372,12 @@ export async function downloadBulkUpdateTemplate(input: Input): Promise<ActionRe
 }
 
 export async function previewBulkUpdate(input: Input): Promise<ActionResult<BulkUpdatePreview>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, bulkUpdateSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => (await evaluateBulk(tx, d)).preview));
 }
 
 export async function exportBulkUpdateErrorsCsv(input: Input): Promise<ActionResult<CsvFile>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, bulkUpdateSchema, input, async (d, { ctx }) =>
     withUserTx(ctx, async (tx) => {
       const { preview } = await evaluateBulk(tx, d);
@@ -1393,6 +1396,7 @@ function changeTypeFor(job: Resolved['job']): string {
   return 'manager_change';
 }
 export async function commitBulkUpdate(input: Input): Promise<ActionResult<BulkUpdateCommitResult>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, bulkUpdateSchema, input, async (d, { ctx }) =>
     withUserTx({ ...ctx, reason: d.remarks ?? 'Bulk update (CSV)' }, async (tx) => {
       const { preview, resolved } = await evaluateBulk(tx, d);

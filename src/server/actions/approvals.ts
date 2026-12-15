@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { sql, withUserTx, type Tx } from '../db';
 import type { Role } from '../auth/current-user';
 import { writeAccess } from '../audit';
-import { fail, NO_ACCESS, runAction, type Input } from '../lib/action-helpers';
+import { fail, NO_ACCESS, runAction, type Input, r10Hidden, R10_SIMPLIFIED } from '../lib/action-helpers';
 import { csvDate, csvDateTime, csvFile } from '../lib/csv';
 import {
   approverOptionsSchema, bulkDecideSchema, decideTaskSchema, delegationListParamsSchema, endDelegationSchema, inboxParamsSchema, reassignPreviewSchema,
@@ -136,6 +136,7 @@ async function saveDelegationTx(tx: Tx, d: z.output<typeof saveDelegationSchema>
   return { id };
 }
 export async function saveMyDelegation(input: Input): Promise<ActionResult<{ id: string }>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(TEAM, saveDelegationSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => {
     const me = (await sql<{ u: string | null }>`select app.current_app_user_id() as u`.execute(tx)).rows[0]?.u;
     if (!me) return NOT_FOUND;
@@ -143,6 +144,7 @@ export async function saveMyDelegation(input: Input): Promise<ActionResult<{ id:
   }));
 }
 export async function saveDelegation(input: Input): Promise<ActionResult<{ id: string }>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, saveDelegationSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => {
     if (!d.delegatorUserId) return fail('Choose the approver.', { delegatorUserId: 'Choose the approver.' });
     return saveDelegationTx(tx, d, d.delegatorUserId, false);
@@ -153,6 +155,7 @@ async function endDelegationTx(tx: Tx, id: string) {
   return Number(r.numAffectedRows ?? 0) ? {} : NOT_FOUND;
 }
 export async function endMyDelegation(input: Input): Promise<ActionResult> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(TEAM, endDelegationSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => {
     const own = (await sql<{ ok: boolean }>`select delegator_user_id = app.current_app_user_id() as ok from app.delegations where id = ${d.id}::uuid`.execute(tx)).rows[0]?.ok;
     if (!own) return NOT_FOUND;
@@ -160,9 +163,11 @@ export async function endMyDelegation(input: Input): Promise<ActionResult> {
   }));
 }
 export async function endDelegation(input: Input): Promise<ActionResult> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, endDelegationSchema, input, async (d, { ctx }) => withUserTx(ctx, (tx) => endDelegationTx(tx, d.id)));
 }
 export async function exportDelegationsCsv(params: Input): Promise<ActionResult<CsvFile>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, delegationListParamsSchema, params, async (p, { ctx }) => withUserTx(ctx, async (tx) => {
     const { rows } = await delegationRows(tx, p, true, false);
     await writeAccess(tx, { action: 'export', entityType: 'delegations', recordCount: rows.length });
@@ -176,6 +181,7 @@ export async function exportDelegationsCsv(params: Input): Promise<ActionResult<
 // L14 reassign
 // ===========================================================================
 export async function previewReassign(input: Input): Promise<ActionResult<ReassignPreview>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, reassignPreviewSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => {
     const types = d.itemTypes.flatMap((t) => SUBJECTS[t]);
     const r = await sql<R>`select * from app.reassign_tasks(${d.fromUserId}::uuid, ${d.toUserId ?? null}::uuid, ${types}::app.task_subject[], '', true)`.execute(tx);
@@ -185,6 +191,7 @@ export async function previewReassign(input: Input): Promise<ActionResult<Reassi
   }));
 }
 export async function reassignPendingItems(input: Input): Promise<ActionResult<ReassignResult>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, reassignSchema, input, async (d, { ctx }) => withUserTx({ ...ctx, reason: d.reason }, async (tx) => {
     const types = d.itemTypes.flatMap((t) => SUBJECTS[t]);
     const r = await sql<R>`select * from app.reassign_tasks(${d.fromUserId}::uuid, ${d.toUserId}::uuid, ${types}::app.task_subject[], ${d.reason}, false)`.execute(tx);

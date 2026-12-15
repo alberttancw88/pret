@@ -27,6 +27,12 @@ export interface AccessEvent {
  * (other people's records outside their team, reveals of someone else's value); audit.write_access is database-only.
  */
 export async function writeAccess(tx: Tx, e: AccessEvent): Promise<void> {
+  // CT-D-19: an employee-record entry without a reference gets the employee no., so the
+  // Super Admin sees whose data it was and can search the log by it (e.g. "SMP-03").
+  if (!e.entityRef && e.entityType === 'employee' && e.entityId) {
+    const no = (await sql<{ n: string | null }>`select employee_no as n from app.employees where id = ${e.entityId}::uuid`.execute(tx)).rows[0]?.n;
+    if (no) e = { ...e, entityRef: no };
+  }
   await sql`select audit.log_access(
       ${e.action}::app.audit_action, ${e.entityType}, ${e.entityId ?? null}::uuid,
       ${e.employeeIds ?? []}::uuid[], ${e.fields ?? []}::text[], ${e.categories ?? []}::app.data_category[],

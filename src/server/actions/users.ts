@@ -15,7 +15,7 @@ import { createSupabaseAdminClient } from '../auth/supabase';
 import { appOrigin } from '../email';
 import { env } from '../env';
 import { confirmUpload, getDownloadUrl, requestUpload } from '../storage';
-import { fail, NO_ACCESS, runAction, type Input } from '../lib/action-helpers';
+import { fail, NO_ACCESS, runAction, type Input, r10Hidden, R10_SIMPLIFIED } from '../lib/action-helpers';
 import { csvDate, csvDateTime, csvFile } from '../lib/csv';
 import { formatDateTime } from '../../lib/format/date';
 import {
@@ -356,6 +356,7 @@ export async function exportAuditEntriesCsv(params: Input): Promise<ActionResult
 // A10 Access review (SA)
 // ---------------------------------------------------------------------------
 export async function markAccessReviewed(input: Input): Promise<ActionResult> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(SA, markAccessReviewedSchema, input, async (d, { ctx }) =>
     withUserTx(ctx, async (tx) => {
       await sql`insert into app.access_reviews as a (review_month, reviewed_by, remarks)
@@ -366,6 +367,7 @@ export async function markAccessReviewed(input: Input): Promise<ActionResult> {
 }
 
 export async function exportAccessReviewCsv(input: Input): Promise<ActionResult<CsvFile>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(SA, accessReviewMonthSchema, input, async (d, { ctx }) =>
     withUserTx(ctx, async (tx) => {
       const r = await accessReview(tx, d.month);

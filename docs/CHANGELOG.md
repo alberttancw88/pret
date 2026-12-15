@@ -9,6 +9,21 @@ Convention: `PATCH` bumps per commit · `MINOR` bump at each wave/gate milestone
 
 ## [Unreleased]
 
+## [0.2.20] — 2026-12-15 — W3-006 Release 1.0 simplification (D40) and CT-D-19
+### Changed
+- **Release 1.0 simplification (D40, W3-006):** 17 non-core screens are hidden — gone from the menu and quick
+  links, their addresses answer "Not found", their actions refuse. Nothing is deleted; `R10_SIMPLIFIED` in
+  `src/lib/r10-scope.ts` brings them back. Hidden: replacement credits, delegations, entitlement overrides,
+  approval-workflow setup, claims bulk entry, late-overrides list, employee bulk update, grades, work locations,
+  cost centres, employee groups, org chart, notification template editing, access review, replacement-leave report.
+- The late-submission override is applied from the claim itself ("Apply late override" opens the dialog there).
+- Super Admin approval of disbursement batches stays off; its switch is hidden.
+- Click-through checklist trimmed to match. Super Admin steps 4.6, 4.7 and 4.9 run with Albert 15/12: all pass.
+### Fixed
+- Audit log: MyKad and other employee-record reveals now show and search by the employee no. (CT-D-19).
+### Added
+- `tests/unit/w3-006-r10-simplification.test.mjs` (8 checks).
+
 ## [0.2.19] — 2026-12-14 — W3-005 remaining click-through steps and fixes
 ### Fixed
 - Claims (CT-D-15): a line dated past the 60-day deadline now saves with a warning instead of being blocked,

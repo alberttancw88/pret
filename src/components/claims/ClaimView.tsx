@@ -27,6 +27,7 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import { TAX_TREATMENT_LABELS, DISBURSED_VIA_LABELS, type ClaimDetail, type ClaimLineView } from '@/server/contracts/claims';
 import { cancelClaim, undoDisbursement } from '@/server/actions/claims';
 import { MiniTable } from '../employees/ui';
+import { NewOverrideDialog } from './LateOverrides';
 import RecordFooter from '../forms/RecordFooter';
 import ReasonDialog from '../dialogs/ReasonDialog';
 import MoneyText from '../MoneyText';
@@ -56,7 +57,7 @@ function lineInfo(l: ClaimLineView): string {
     .join(' · ');
 }
 
-type Dlg = { kind: 'approve' | 'reject' } | { kind: 'cancel' } | { kind: 'undo' } | { kind: 'zip' } | null;
+type Dlg = { kind: 'approve' | 'reject' } | { kind: 'cancel' } | { kind: 'undo' } | { kind: 'zip' } | { kind: 'late' } | null;
 
 export default function ClaimView({ claim: c, mode, backHref }: { claim: ClaimDetail; mode: 'own' | 'approver'; backHref?: string }) {
   const router = useRouter();
@@ -110,7 +111,9 @@ export default function ClaimView({ claim: c, mode, backHref }: { claim: ClaimDe
         </Button>
       )}
       {c.can.applyLateOverride && (
-        <Button variant="text" component={NextLink} href={`/claims/late-overrides?new=1&employee=${encodeURIComponent(c.employee.id)}`}>
+        // D40 (R1.0 simplification): the late override is applied from the claim itself — the
+        // separate Late overrides screen is hidden.
+        <Button variant="text" onClick={() => setDlg({ kind: 'late' })}>
           Apply late override
         </Button>
       )}
@@ -422,6 +425,7 @@ export default function ClaimView({ claim: c, mode, backHref }: { claim: ClaimDe
           } else toast.info(res.error);
         }}
       />
+      {dlg?.kind === 'late' && <NewOverrideDialog initial={{ id: c.employee.id, employeeNo: c.employee.employeeNo, name: c.employee.name }} onClose={() => setDlg(null)} />}
       <AttachmentBundleDialog open={dlg?.kind === 'zip'} onClose={() => setDlg(null)} input={{ scope: 'filter', claimIds: [c.id] }} scopeLabel={c.claimNo} />
     </Stack>
   );

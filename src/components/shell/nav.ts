@@ -3,6 +3,8 @@
 // server so items a user may not see are ABSENT from the DOM. Hiding is convenience only:
 // every route, Server Action and RLS policy enforces access separately (FR-G-02).
 
+import { isR10Hidden } from '@/lib/r10-scope';
+
 /** Mirrors `Role` in `@/server/auth/current-user` (Backend lane). */
 export type ShellRole = 'SA' | 'ADM' | 'MGR' | 'EMP';
 
@@ -331,7 +333,13 @@ export function buildNav(user: ShellUser): NavSection[] {
     sections.push({ id: 'system', heading: 'System', items: system });
   }
 
-  return sections;
+  // D40: screens hidden in Release 1.0 leave the nav (their routes and actions refuse too).
+  return sections.map((sec) => ({
+    ...sec,
+    items: sec.items
+      .map((it) => (it.children ? { ...it, children: it.children.filter((c) => !isR10Hidden(c.href)) } : it))
+      .filter((it) => (it.href ? !isR10Hidden(it.href) : (it.children?.length ?? 0) > 0)),
+  }));
 }
 
 /** Longest-prefix match so "/my/claims/new" activates "New claim", not "My claims". */

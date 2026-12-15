@@ -5,6 +5,7 @@
 // ADJUST BALANCE (L5, not own) · ADD OVERRIDE (L6) · VIEW LEDGER (P6) · YEARLY REPORT (P7 → W2-007) · Leaver card (if
 // separated / LWD set): leave position at LWD — encashable / recoverable days (F-LV-27).
 // P32 team-member leave section (MGR): balances + team-scope applications; no ledger (F-LV-28).
+import { R10_SIMPLIFIED } from '@/lib/r10-scope';
 import * as React from 'react';
 import NextLink from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -166,57 +167,61 @@ export function EmployeeLeaveTabView({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardContent sx={card}>
-          <Typography variant="h5" component="h2" sx={{ mb: 2 }}>
-            Replacement credits
-          </Typography>
-          <MiniTable
-            caption="Replacement credits"
-            rows={tab.credits}
-            getRowId={(r: CreditRow) => r.id}
-            empty="No replacement credits."
-            columns={[
-              {
-                key: 'n',
-                header: 'Credit no.',
-                render: (r) => (
-                  <Link component={NextLink} href={`/approvals/credits/${encodeURIComponent(r.creditNo)}?from=credits`}>
-                    {r.creditNo}
-                  </Link>
-                ),
-              },
-              { key: 'dw', header: 'Date worked', render: (r) => `${formatDate(r.dateWorked)} · ${r.dayTypeLabel}` },
-              { key: 'du', header: 'Duration', render: (r) => CREDIT_DURATION_LABELS[r.duration] },
-              { key: 's', header: 'Status', render: (r) => <CreditStatusChip status={r.status} /> },
-              { key: 'e', header: 'Expiry', render: (r) => formatDate(r.expiryDate) || '—' },
-              { key: 'u', header: 'Used / remaining', align: 'right', render: (r) => `${formatDays(r.used)} / ${formatDays(r.remaining)}` },
-            ]}
-          />
-        </CardContent>
-      </Card>
+      {(!R10_SIMPLIFIED || tab.credits.length > 0) && (
+        <Card>
+          <CardContent sx={card}>
+            <Typography variant="h5" component="h2" sx={{ mb: 2 }}>
+              Replacement credits
+            </Typography>
+            <MiniTable
+              caption="Replacement credits"
+              rows={tab.credits}
+              getRowId={(r: CreditRow) => r.id}
+              empty="No replacement credits."
+              columns={[
+                {
+                  key: 'n',
+                  header: 'Credit no.',
+                  render: (r) => (
+                    <Link component={NextLink} href={`/approvals/credits/${encodeURIComponent(r.creditNo)}?from=credits`}>
+                      {r.creditNo}
+                    </Link>
+                  ),
+                },
+                { key: 'dw', header: 'Date worked', render: (r) => `${formatDate(r.dateWorked)} · ${r.dayTypeLabel}` },
+                { key: 'du', header: 'Duration', render: (r) => CREDIT_DURATION_LABELS[r.duration] },
+                { key: 's', header: 'Status', render: (r) => <CreditStatusChip status={r.status} /> },
+                { key: 'e', header: 'Expiry', render: (r) => formatDate(r.expiryDate) || '—' },
+                { key: 'u', header: 'Used / remaining', align: 'right', render: (r) => `${formatDays(r.used)} / ${formatDays(r.remaining)}` },
+              ]}
+            />
+          </CardContent>
+        </Card>
+      )}
 
-      <Card>
-        <CardContent sx={card}>
-          <Typography variant="h5" component="h2" sx={{ mb: 2 }}>
-            Entitlement overrides
-          </Typography>
-          <MiniTable
-            caption="Entitlement overrides"
-            rows={tab.overrides}
-            getRowId={(r: OverrideRow) => r.id}
-            empty="No overrides for this employee."
-            columns={[
-              { key: 't', header: 'Type', render: (r) => r.leaveType.name },
-              { key: 'y', header: 'Year', render: (r) => r.year },
-              { key: 'd', header: 'Days (override)', align: 'right', render: (r) => formatDays(r.days) },
-              { key: 'b', header: 'Band value', align: 'right', render: (r) => formatDays(r.bandValue) || '—' },
-              { key: 'r', header: 'Reason', render: (r) => r.reason },
-              { key: 'by', header: 'Entered by / at', render: (r) => `${r.enteredByName} · ${formatDateTime(r.enteredAt)}` },
-            ]}
-          />
-        </CardContent>
-      </Card>
+      {(!R10_SIMPLIFIED || tab.overrides.length > 0) && (
+        <Card>
+          <CardContent sx={card}>
+            <Typography variant="h5" component="h2" sx={{ mb: 2 }}>
+              Entitlement overrides
+            </Typography>
+            <MiniTable
+              caption="Entitlement overrides"
+              rows={tab.overrides}
+              getRowId={(r: OverrideRow) => r.id}
+              empty="No overrides for this employee."
+              columns={[
+                { key: 't', header: 'Type', render: (r) => r.leaveType.name },
+                { key: 'y', header: 'Year', render: (r) => r.year },
+                { key: 'd', header: 'Days (override)', align: 'right', render: (r) => formatDays(r.days) },
+                { key: 'b', header: 'Band value', align: 'right', render: (r) => formatDays(r.bandValue) || '—' },
+                { key: 'r', header: 'Reason', render: (r) => r.reason },
+                { key: 'by', header: 'Entered by / at', render: (r) => `${r.enteredByName} · ${formatDateTime(r.enteredAt)}` },
+              ]}
+            />
+          </CardContent>
+        </Card>
+      )}
 
       <AdjustBalanceDialog open={dlg === 'adjust'} onClose={() => setDlg(null)} types={types} currentYear={currentYear} employee={emp} />
       <OverrideDialog open={dlg === 'override'} onClose={() => setDlg(null)} types={types} currentYear={currentYear} isSuperAdmin={isSuperAdmin} employee={emp} />

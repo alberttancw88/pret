@@ -1,4 +1,5 @@
 import 'server-only';
+import { isR10Hidden } from '@/lib/r10-scope';
 import type { z } from 'zod';
 import { sql, withUserTx, type Tx } from '../db';
 import { writeAccess, type AccessEvent } from '../audit';
@@ -958,6 +959,7 @@ export async function getReportCatalogue(): Promise<ReportCatalogue> {
     const c = await reportCtx(tx, user, null);
     const cards: ReportCatalogueCard[] = Object.values(REPORT_CATALOGUE)
       .filter((d) => c.isAdmin || (d.managerTeam && user.roles.includes('MGR')) || (d.id === 'leave-individual' && !!c.me))
+      .filter((d) => !isR10Hidden(d.path)) // D40
       .map((d) => ({ id: d.id, screenId: d.screenId, functionId: d.functionId, name: d.name, description: d.description, group: d.group,
         sensitive: d.sensitive !== 'no', path: d.path, teamScope: !c.isAdmin && d.managerTeam && d.id !== 'leave-individual' }));
     if (c.isAdmin) {

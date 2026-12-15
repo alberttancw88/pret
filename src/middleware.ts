@@ -6,7 +6,8 @@
 // the CSP goes on the REQUEST (Next.js reads the nonce from it while rendering and stamps
 // its scripts) and on the RESPONSE (what the browser enforces). Static headers are in
 // next.config.mjs.
-import type { NextRequest } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
+import { isR10Hidden } from '@/lib/r10-scope';
 import { updateSession } from '@/server/auth/middleware-session';
 import { buildCsp, makeNonce } from '@/app/_lib/csp';
 
@@ -21,6 +22,12 @@ export async function middleware(request: NextRequest) {
   // updateSession builds NextResponse.next({ request }), which forwards these request headers.
   request.headers.set('x-nonce', nonce);
   request.headers.set('Content-Security-Policy', csp);
+  // D40: routes hidden in Release 1.0 answer 404 (the app's not-found page) for every role.
+  if (isR10Hidden(request.nextUrl.pathname)) {
+    const hidden = NextResponse.rewrite(new URL('/_r10-hidden', request.url), { request: { headers: request.headers } });
+    hidden.headers.set('Content-Security-Policy', csp);
+    return hidden;
+  }
   const response = await updateSession(request);
   response.headers.set('Content-Security-Policy', csp);
   return response;

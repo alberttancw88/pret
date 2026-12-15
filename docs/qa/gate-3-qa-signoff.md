@@ -85,6 +85,8 @@ Status: **all fixed in W3-004 (08/12/2026)** and retested on localhost as the te
 | CT-D-16 | Low | On-behalf claim form shows raw status "on_probation" — **fixed W3-005** |
 | CT-D-17 | Low | On-behalf submit dialog says "goes to your manager" — **fixed W3-005** |
 | CT-D-18 | Low | Leave balances: As-at box blank when defaulted; CSV name has the date twice — **fixed W3-005** |
+| CT-D-19 | Medium | Access log: a MyKad reveal entry did not name the employee and could not be found by employee no. — **fixed W3-006** |
+| CT-D-20 | Low | Template preview: sample subject not event-specific — **closed, screen hidden by D40** |
 
 Observations: stale "Claims arrive with W2-005" text; "Approve 1 selected claims"; "End now" on a not-yet-started delegation; save-bands confirmation shown before the statutory refusal; two tabs named "Release 1.1" (accessibility); ADM who applied on behalf is offered "Approve as Admin (override)" — allowed by Albert (D39, 08/12/2026); `/users/new?type=external` loads though the option is disabled; "PH calendar 2027 Not started" despite draft holidays; GL accounts are "TBC-…" placeholders; no email provider configured (33 notifications queued).
 

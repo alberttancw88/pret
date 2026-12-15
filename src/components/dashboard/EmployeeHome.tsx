@@ -4,6 +4,7 @@
 // (theme-tokens.md §8.4): violet hero with greeting + pastel leave-balance tiles, 2 × 2 pastel
 // quick-action tiles, then white portal cards. The hero exists ONLY here (calm rule 2).
 // Phone-first single column at 360 px; desktop: hero full width, then 12-col (left 8 / right 4).
+import { R10_SIMPLIFIED } from '@/lib/r10-scope';
 import * as React from 'react';
 import NextLink from 'next/link';
 import Alert from '@mui/material/Alert';
@@ -311,9 +312,11 @@ function QuickActions() {
         <Grid size={6}>
           <QuickActionTile href="/my/claims/new" label="New claim" icon={ReceiptLongOutlinedIcon} hue="mint" />
         </Grid>
-        <Grid size={6}>
-          <QuickActionTile href="/my/leave/credits/new" label="Request replacement credit" icon={SwapHorizOutlinedIcon} hue="peach" />
-        </Grid>
+        {!R10_SIMPLIFIED && (
+          <Grid size={6}>
+            <QuickActionTile href="/my/leave/credits/new" label="Request replacement credit" icon={SwapHorizOutlinedIcon} hue="peach" />
+          </Grid>
+        )}
         <Grid size={6}>
           {/* R1.1: payslips. Shown disabled-with-reason until payroll ships. */}
           <QuickActionTile label="My payslips" icon={RequestQuoteOutlinedIcon} hue="sky" disabledReason="Payslips arrive with Release 1.1" />

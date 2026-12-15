@@ -5,6 +5,7 @@
 // only — Admins see them read-only with 🔒 "Super Admin setting". Every change is audited
 // (Config change); the confirmation toast names the setting(s) changed.
 import * as React from 'react';
+import { R10_SIMPLIFIED } from '@/lib/r10-scope';
 import NextLink from 'next/link';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -251,7 +252,9 @@ export default function SystemSettings({ settings }: { settings: Settings }) {
             <FormGrid>
               <NumberInput label="Reminder after" required value={appr.value.reminderAfterWorkingDays} onChange={(v) => appr.set('reminderAfterWorkingDays', v)} min={1} max={30} suffix="working days" error={appr.runner.fieldErrors.reminderAfterWorkingDays} locked={L} />
               <NumberInput label="Escalate after" required value={appr.value.escalateAfterWorkingDays} onChange={(v) => appr.set('escalateAfterWorkingDays', v)} min={1} max={60} suffix="working days" error={appr.runner.fieldErrors.escalateAfterWorkingDays} locked={L} />
-              <SwitchInput label="Super Admin approval of disbursement batches" checked={appr.value.saBatchApprovalRequired} onChange={(v) => appr.set('saBatchApprovalRequired', v)} helper="Optional control, default off (D12)" locked={L} />
+              {!R10_SIMPLIFIED && (
+                <SwitchInput label="Super Admin approval of disbursement batches" checked={appr.value.saBatchApprovalRequired} onChange={(v) => appr.set('saBatchApprovalRequired', v)} helper="Optional control, default off (D12)" locked={L} />
+              )}
               <KeyValue
                 label="Cancellation approval at level 1 only"
                 value={settings.cancellationApproverLevel1Only === null ? 'Set with the leave module' : settings.cancellationApproverLevel1Only ? 'Yes' : 'No'}

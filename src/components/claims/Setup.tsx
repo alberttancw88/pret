@@ -5,6 +5,7 @@
 // C7 · Claim limits — S-CL-07 · /claims/setup/limits · F-CLM-02 · US-CLAIM-003 (+ limit dialog, End)
 // C8 · Claims settings — S-CL-08 · /claims/setup/settings · F-CLM-03 · US-CLAIM-004 (SA-only batch-approval toggle 🔒)
 import * as React from 'react';
+import { R10_SIMPLIFIED } from '@/lib/r10-scope';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import Alert from '@mui/material/Alert';
@@ -634,13 +635,13 @@ export function ClaimSettingsForm({ policy, glAccounts }: { policy: ClaimPolicy;
         <SwitchInput label="Notes required by default" checked={f.notesRequiredDefault} onChange={(x) => set({ notesRequiredDefault: x })} />
         <SwitchInput label="Attachments required by default" checked={f.attachmentsRequiredDefault} onChange={(x) => set({ attachmentsRequiredDefault: x })} />
         <SwitchInput label="Include separated employees in claims lists" checked={f.includeSeparatedDefault} onChange={(x) => set({ includeSeparatedDefault: x })} />
-        <SwitchInput
+        {!R10_SIMPLIFIED && <SwitchInput
           label="Super Admin approval of disbursement batches"
           checked={f.saBatchApprovalRequired}
           onChange={(x) => set({ saBatchApprovalRequired: x })}
           locked={policy.canEditSaSetting ? false : 'Only a Super Admin can change this.'}
           helper="Default Off (D12). When on, a Super Admin other than the preparer approves each batch before outputs are generated."
-        />
+        />}
         <SelectInput
           label="AutoCount document date"
           required

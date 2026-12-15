@@ -10,7 +10,7 @@ import type { Role } from '../auth/current-user';
 import { writeAccess } from '../audit';
 import { fieldCrypto } from '../crypto';
 import { confirmUpload, requestUpload } from '../storage';
-import { fail, runAction, type Input } from '../lib/action-helpers';
+import { fail, runAction, type Input, r10Hidden, R10_SIMPLIFIED } from '../lib/action-helpers';
 import { csvDate, csvFile } from '../lib/csv';
 import {
   addPatternVersionSchema, copyHolidaysSchema, costCentreInputSchema, costCentreListParamsSchema, createHolidaySchema,
@@ -302,6 +302,7 @@ export async function exportPositionsCsv(params: Input): Promise<ActionResult<Cs
 // O4 Grades
 // ===========================================================================
 export async function createGrade(input: Input): Promise<ActionResult<{ id: string }>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, gradeInputSchema, input, async (d, { ctx }) =>
     withUserTx(ctx, async (tx) => {
       const r = await sql<{ id: string }>`insert into app.grades (code, name, rank, is_active)
@@ -311,6 +312,7 @@ export async function createGrade(input: Input): Promise<ActionResult<{ id: stri
 }
 
 export async function updateGrade(input: Input): Promise<ActionResult<{ id: string }>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, updateGradeSchema, input, async (d, { ctx }) =>
     withUserTx(ctx, async (tx) => {
       const r = await sql<{ id: string }>`update app.grades set code = ${d.code}, name = ${d.name}, rank = ${d.rank}, is_active = ${d.isActive}
@@ -320,10 +322,12 @@ export async function updateGrade(input: Input): Promise<ActionResult<{ id: stri
 }
 
 export async function setGradeActive(input: Input): Promise<ActionResult> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return setActive('grades', input);
 }
 
 export async function exportGradesCsv(params: Input): Promise<ActionResult<CsvFile>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, gradeListParamsSchema, params, async (p, { ctx }) =>
     withUserTx(ctx, async (tx) => {
       const { rows } = await gradeRows(tx, p, true);
@@ -336,6 +340,7 @@ export async function exportGradesCsv(params: Input): Promise<ActionResult<CsvFi
 // O5 Work locations
 // ===========================================================================
 export async function createLocation(input: Input): Promise<ActionResult<{ id: string }>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, locationInputSchema, input, async (d, { ctx }) =>
     withUserTx(ctx, async (tx) => {
       const a = d.address;
@@ -347,6 +352,7 @@ export async function createLocation(input: Input): Promise<ActionResult<{ id: s
 }
 
 export async function updateLocation(input: Input): Promise<ActionResult<UpdateLocationResult>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, updateLocationSchema, input, async (d, { ctx }) =>
     withUserTx(ctx, async (tx) => {
       const before = (await sql<{ state: string }>`select state::text from app.work_locations where id = ${d.id}::uuid for update`.execute(tx)).rows[0];
@@ -363,10 +369,12 @@ export async function updateLocation(input: Input): Promise<ActionResult<UpdateL
 }
 
 export async function setLocationActive(input: Input): Promise<ActionResult> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return setActive('work_locations', input);
 }
 
 export async function exportLocationsCsv(params: Input): Promise<ActionResult<CsvFile>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, locationListParamsSchema, params, async (p, { ctx }) =>
     withUserTx(ctx, async (tx) => {
       const { rows } = await locationRows(tx, p, true);
@@ -573,6 +581,7 @@ export async function exportHolidaysCsv(params: Input): Promise<ActionResult<Csv
 // O9 Cost centres
 // ===========================================================================
 export async function createCostCentre(input: Input): Promise<ActionResult<{ id: string }>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, costCentreInputSchema, input, async (d, { ctx }) =>
     withUserTx(ctx, async (tx) => {
       const r = await sql<{ id: string }>`insert into app.cost_centres (code, name, autocount_code, is_active)
@@ -582,6 +591,7 @@ export async function createCostCentre(input: Input): Promise<ActionResult<{ id:
 }
 
 export async function updateCostCentre(input: Input): Promise<ActionResult<{ id: string }>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, updateCostCentreSchema, input, async (d, { ctx }) =>
     withUserTx(ctx, async (tx) => {
       const r = await sql<{ id: string }>`update app.cost_centres set code = ${d.code}, name = ${d.name}, autocount_code = ${d.autocountCode},
@@ -591,10 +601,12 @@ export async function updateCostCentre(input: Input): Promise<ActionResult<{ id:
 }
 
 export async function setCostCentreActive(input: Input): Promise<ActionResult> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return setActive('cost_centres', input);
 }
 
 export async function exportCostCentresCsv(params: Input): Promise<ActionResult<CsvFile>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, costCentreListParamsSchema, params, async (p, { ctx }) =>
     withUserTx(ctx, async (tx) => {
       const { rows } = await costCentreRows(tx, p, true);
@@ -608,6 +620,7 @@ export async function exportCostCentresCsv(params: Input): Promise<ActionResult<
 // O10 Employee groups
 // ===========================================================================
 export async function createEmployeeGroup(input: Input): Promise<ActionResult<{ id: string }>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, employeeGroupInputSchema, input, async (d, { ctx }) =>
     withUserTx(ctx, async (tx) => {
       const r = await sql<{ id: string }>`insert into app.employee_groups (name, description, is_active)
@@ -618,6 +631,7 @@ export async function createEmployeeGroup(input: Input): Promise<ActionResult<{ 
 }
 
 export async function updateEmployeeGroup(input: Input): Promise<ActionResult<{ id: string }>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, updateEmployeeGroupSchema, input, async (d, { ctx }) =>
     withUserTx(ctx, async (tx) => {
       const r = await sql<{ id: string }>`update app.employee_groups set name = ${d.name}, description = ${d.description}, is_active = ${d.isActive}
@@ -671,10 +685,12 @@ export async function exportReportingLinesCsv(): Promise<ActionResult<CsvFile>> 
 }
 
 export async function setEmployeeGroupActive(input: Input): Promise<ActionResult> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return setActive('employee_groups', input);
 }
 
 export async function exportEmployeeGroupsCsv(params: Input): Promise<ActionResult<CsvFile>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, groupListParamsSchema, params, async (p, { ctx }) =>
     withUserTx(ctx, async (tx) => {
       const { rows } = await groupRows(tx, p, true);
@@ -712,6 +728,7 @@ async function saveSettings(schema: z.ZodType<Record<string, unknown>>, input: I
       for (const [key, value] of Object.entries(d)) {
         const col = SETTING_COLUMNS[key];
         if (!col) continue;
+        if (R10_SIMPLIFIED && key === 'saBatchApprovalRequired') continue; // D40: control hidden, stays off
         if (JSON.stringify(before[col]) !== JSON.stringify(value)) changed.push(key);
         sets.push(key === 'allowedEmailDomains'
           ? sql`${sql.ref(col)} = ${value as string[]}::extensions.citext[]`

@@ -11,7 +11,7 @@ import { sql, withUserTx, type Tx } from '../db';
 import type { Role } from '../auth/current-user';
 import { writeAccess } from '../audit';
 import { confirmUpload, getDownloadUrl, requestUpload } from '../storage';
-import { fail, hasRole, NO_ACCESS, runAction, type Input } from '../lib/action-helpers';
+import { fail, hasRole, NO_ACCESS, runAction, type Input, r10Hidden, R10_SIMPLIFIED } from '../lib/action-helpers';
 import { csvDate, csvDateTime, csvFile } from '../lib/csv';
 import {
   addLeaveAttachmentSchema, adjustBalanceSchema, adjustmentAttachmentUrlSchema, adjustmentListParamsSchema, adjustmentPreviewSchema,
@@ -245,6 +245,7 @@ export async function recomputeEntitlements(input: Input): Promise<ActionResult<
 // L12 Workflows
 // ===========================================================================
 export async function saveWorkflow(input: Input): Promise<ActionResult<{ id: string }>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, saveWorkflowSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => {
     await sql`set constraints all deferred`.execute(tx);
     let id = d.id ?? null;
@@ -266,6 +267,7 @@ export async function saveWorkflow(input: Input): Promise<ActionResult<{ id: str
   }));
 }
 export async function exportWorkflowsCsv(params: Input): Promise<ActionResult<CsvFile>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, workflowListParamsSchema, params, async (p, { ctx }) => withUserTx(ctx, async (tx) => {
     const { rows } = await workflowRows(tx, p, true);
     await exported(tx, 'approval_workflows', rows.length);
@@ -274,6 +276,7 @@ export async function exportWorkflowsCsv(params: Input): Promise<ActionResult<Cs
   }));
 }
 export async function previewWorkflow(input: Input): Promise<ActionResult<WorkflowPreview>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, workflowPreviewSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => {
     const e = (await sql<R>`select e.id, coalesce(e.preferred_name, e.full_name) as name, m.id as mid, coalesce(m.preferred_name, m.full_name) as mname,
         coalesce(mm.preferred_name, mm.full_name) as mmname, coalesce(ap.preferred_name, ap.full_name) as apname
@@ -459,6 +462,7 @@ export async function fetchDayKind(input: Input): Promise<ActionResult<DayKindRe
   }));
 }
 export async function requestReplacementCredit(input: Input): Promise<ActionResult<RequestCreditResult>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ANY, requestCreditSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => {
     const me = await myEmployeeId(tx);
     if (!me) return fail('Your employee record has not been created yet.');
@@ -473,6 +477,7 @@ export async function requestCreditUpload(input: Input): Promise<ActionResult<Up
   return requestLeaveUpload(input);
 }
 export async function withdrawCredit(input: Input): Promise<ActionResult> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ANY, creditIdSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => {
     await sql`select app.withdraw_credit(${d.creditId}::uuid)`.execute(tx);
     return {};
@@ -485,6 +490,7 @@ function creditCsv(rows: Awaited<ReturnType<typeof creditRows>>['rows'], base: s
       CREDIT_STATUS_LABELS[r.status], csvDate(r.expiryDate), r.used, r.remaining, r.compensateByPay, r.decidedByName, csvDateTime(r.decidedAt)]));
 }
 export async function exportMyCreditsCsv(params: Input): Promise<ActionResult<CsvFile>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ANY, creditListParamsSchema, params, async (p, { ctx }) => withUserTx(ctx, async (tx) => {
     const { rows } = await creditRows(tx, p, true, 'own');
     await exported(tx, 'my_replacement_credits', rows.length);
@@ -492,6 +498,7 @@ export async function exportMyCreditsCsv(params: Input): Promise<ActionResult<Cs
   }));
 }
 export async function exportCreditsCsv(params: Input): Promise<ActionResult<CsvFile>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(TEAM, creditListParamsSchema, params, async (p, { ctx }) => withUserTx(ctx, async (tx) => {
     const { rows } = await creditRows(tx, p, true, 'team');
     await exported(tx, 'replacement_credits', rows.length, [...new Set(rows.map((r) => r.employee.id))]);
@@ -499,6 +506,7 @@ export async function exportCreditsCsv(params: Input): Promise<ActionResult<CsvF
   }));
 }
 export async function previewBatchCredits(input: Input): Promise<ActionResult<BatchCreditPreview>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, batchCreditPreviewSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => {
     const me = await myEmployeeId(tx);
     const rows: BatchCreditPreview['rows'] = [];
@@ -517,6 +525,7 @@ export async function previewBatchCredits(input: Input): Promise<ActionResult<Ba
   }));
 }
 export async function batchApplyCredits(input: Input): Promise<ActionResult<BatchCreditResult>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, batchCreditSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => {
     const created: BatchCreditResult['created'] = []; const skipped: BatchCreditResult['skipped'] = [];
     for (const id of [...new Set(d.employeeIds)]) {
@@ -605,6 +614,7 @@ export async function adjustBalance(input: Input): Promise<ActionResult<{ id: st
   }), undefined, SELF_MSG);
 }
 export async function saveOverride(input: Input): Promise<ActionResult<SaveOverrideResult>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, saveOverrideSchema, input, async (d, { user, ctx }) => {
     const isSa = hasRole(user, 'SA');
     if (d.floorOverrideReason && !isSa) return fail('Only a Super Admin can override the Employment Act minimum.', { floorOverrideReason: 'Super Admin only.' });
@@ -631,6 +641,7 @@ export async function saveOverride(input: Input): Promise<ActionResult<SaveOverr
   }, undefined, SELF_MSG);
 }
 export async function removeOverride(input: Input): Promise<ActionResult> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, overrideIdSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => {
     const r = (await sql<R>`update app.leave_entitlement_overrides set is_active = false where id = ${d.id}::uuid and is_active
         returning employee_id, leave_type_id, leave_year`.execute(tx)).rows[0];
@@ -640,6 +651,7 @@ export async function removeOverride(input: Input): Promise<ActionResult> {
   }), undefined, SELF_MSG);
 }
 export async function exportOverridesCsv(params: Input): Promise<ActionResult<CsvFile>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ADMIN, overrideListParamsSchema, params, async (p, { ctx }) => withUserTx(ctx, async (tx) => {
     const { rows } = await overrideRows(tx, p, true);
     await exported(tx, 'leave_overrides', rows.length, [...new Set(rows.map((r) => r.employee.id))]);
@@ -777,6 +789,7 @@ export async function searchColleagues(input: Input): Promise<ActionResult<{ row
   }));
 }
 export async function getCreditAttachmentUrl(input: Input): Promise<ActionResult<{ url: string; fileName: string }>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ANY, creditAttachmentUrlSchema, input, async (d, { ctx, accessToken }) => {
     const f = await withUserTx(ctx, async (tx) => (await sql<{ f: string | null }>`select attachment_file_id as f from app.replacement_credits where id = ${d.creditId}::uuid`.execute(tx)).rows[0]?.f);
     if (!f) return NOT_FOUND;
@@ -792,6 +805,7 @@ export async function getAdjustmentAttachmentUrl(input: Input): Promise<ActionRe
   });
 }
 export async function fetchCreditApproverHint(): Promise<ActionResult<{ hint: string | null }>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction(ANY, z.object({}).passthrough(), {}, async (_d, { ctx }) => withUserTx(ctx, async (tx) => {
     const me = await myEmployeeId(tx);
     const wf = (await sql<{ w: string }>`select workflow_id as w from app.leave_types where category = 'replacement' and is_active order by display_order limit 1`.execute(tx)).rows[0]?.w;

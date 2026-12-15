@@ -1,4 +1,5 @@
 import 'server-only';
+import { R10_SIMPLIFIED } from '@/lib/r10-scope';
 import { sql, withJobTx, withUserTx, type Tx } from '../db';
 import type { CurrentUser, Role } from '../auth/current-user';
 import { getUserContext } from '../auth/current-user';
@@ -255,7 +256,7 @@ export async function getAccountSettings(): Promise<AccountSettings> {
   return withUserTx(ctx, async (tx) => {
     const p = (await sql<R>`select * from app.current_user_profile()`.execute(tx)).rows[0] ?? {};
     const privileged = user.roles.includes('ADM') || user.roles.includes('SA');
-    const delegation = !user.isExternal && user.roles.some((r) => r === 'MGR' || r === 'ADM' || r === 'SA');
+    const delegation = !R10_SIMPLIFIED && !user.isExternal && user.roles.some((r) => r === 'MGR' || r === 'ADM' || r === 'SA');
     const tabs: AccountTab[] = ['password', 'notifications', ...(delegation ? (['delegation'] as AccountTab[]) : []), ...(privileged ? (['two_factor'] as AccountTab[]) : [])];
     return {
       displayName: user.displayName, loginEmail: user.email, isExternal: user.isExternal, hasEmployeeRecord: !!p.employee_id, tabs,

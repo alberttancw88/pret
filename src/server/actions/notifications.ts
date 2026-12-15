@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import { sql, withUserTx } from '../db';
 import { writeAccess } from '../audit';
-import { fail, runAction, type Input } from '../lib/action-helpers';
+import { fail, runAction, type Input, r10Hidden, R10_SIMPLIFIED } from '../lib/action-helpers';
 import { csvDateTime, csvFile } from '../lib/csv';
 import { dispatchOutbox } from '../email/dispatch';
 import { pdpaIssues, TEMPLATE_BY_CODE, validateTemplateText } from '../lib/email-templates';
@@ -67,6 +67,7 @@ function guard(code: string, subject: string, body: string): Record<string, stri
 }
 
 export async function saveNotificationTemplate(input: Input): Promise<ActionResult<{ template: NotificationTemplateDetail }>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction([...SA], saveNotificationTemplateSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => {
     const errs = guard(d.templateCode, d.subject, d.body);
     if (errs) return fail('Please correct the highlighted fields.', errs);
@@ -80,6 +81,7 @@ export async function saveNotificationTemplate(input: Input): Promise<ActionResu
 }
 
 export async function resetNotificationTemplate(input: Input): Promise<ActionResult<{ template: NotificationTemplateDetail }>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction([...SA], templateCodeSchema, input, async ({ templateCode }, { ctx }) => withUserTx(ctx, async (tx) => {
     if (!TEMPLATE_BY_CODE[templateCode]) return fail('Unknown template.');
     await sql`delete from app.notification_templates where template_code = ${templateCode}`.execute(tx);
@@ -88,6 +90,7 @@ export async function resetNotificationTemplate(input: Input): Promise<ActionRes
 }
 
 export async function previewNotificationTemplate(input: Input): Promise<ActionResult<{ preview: RenderedEmail }>> {
+  if (R10_SIMPLIFIED) return r10Hidden();
   return runAction([...SA], previewNotificationTemplateSchema, input, async (d, { ctx }) => withUserTx(ctx, async (tx) => {
     const errs = guard(d.templateCode, d.subject ?? '', d.body ?? '');
     if (errs) return fail('Please correct the highlighted fields.', errs);

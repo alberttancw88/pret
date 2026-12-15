@@ -80,7 +80,7 @@ export default function LateOverridesList({ rows, total, params, openFor }: { ro
   );
 }
 
-function NewOverrideDialog({ initial, onClose }: { initial: PickedPerson | null; onClose: () => void }) {
+export function NewOverrideDialog({ initial, onClose }: { initial: PickedPerson | null; onClose: () => void }) {
   const router = useRouter();
   const toast = useToast();
   const [emp, setEmp] = React.useState<PickedPerson | null>(initial);

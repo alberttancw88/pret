@@ -166,7 +166,7 @@ Legend for the Role column: EMP, MGR, ADM, SA. Seed facts used (from `supabase/s
 | 3.34 | D | `/claims/setup/categories` | List and open a category | 20 categories; limits tab; mileage categories at RM 0.500/km | |
 | 3.35 | D | `/claims/setup/settings` | Open | Batch-approval setting is read-only for ADM (SA only) | |
 | 3.36 | D | `/organisation/company` | Edit | Legal name and statutory numbers read-only for ADM; other fields editable | |
-| 3.37 | D | `/organisation/holidays` | View, add a company holiday, then remove | Published calendar recount N-06 for affected leave; **CLEANUP** | |
+| 3.37 | D | `/organisation/holidays` | View, add a company holiday, then remove | Published calendar recount N-06 for affected leave; **CLEANUP** || Deferred by Albert 15/12 (recount check after the calendar is published) |
 | 3.38 | D | `/organisation/reporting-lines` | View tree; reassign reportees | Loop prevented | |
 | 3.39 | D | `/reports` | Open each of the catalogue's reports with defaults (Employee master, Headcount, Joiners & leavers, Probation due, Data completeness, Leave balances, Leave transactions, Who's on leave, Unpaid leave, Sick & hospitalisation, Replacement leave, Carry-forward, Claims detail, Claims summary, Approved-not-disbursed, Batches, Tax treatment, Payroll-input pack, Leave by individual) | Each loads without error; column set per wireframe; dd/mm/yyyy and RM; EXPORT .XLSX and PRINT/PDF work; sensitive report (Sick utilisation) marked and access-logged | |
 | 3.40 | D | `/reports/payroll-input` | Pick the current month | Pack with sheets; Reversal badge where applicable; "no claims" note when empty | |
@@ -178,7 +178,7 @@ Legend for the Role column: EMP, MGR, ADM, SA. Seed facts used (from `supabase/s
 | 3.46 | D | **URL** `/audit`, `/audit/access-review`, `/notifications/templates` | Type | Not found / no access (SA only) | |
 | 3.47 | D | **URL** `/privacy/dsr`, `/privacy/incidents`, `/privacy/retention` | Type; also click the nav item | **Expected per inventory: pages exist. Actual (QA-D-02): not found.** Record result | |
 | 3.48 | D | left nav | Click "Imports" items | **Expected: Import data. Actual (QA-D-02): `/admin/imports` not found** (W2-008 not built). Record result | |
-| 3.49 | D | `/privacy/notice` | Publish a new notice version (draft text) | Appears in history; visible to all at `/privacy-notice`; **CLEANUP** if possible | |
+| 3.49 | D | `/privacy/notice` | Publish a new notice version (draft text) | Appears in history; visible to all at `/privacy-notice`; **CLEANUP** if possible || Skipped by Albert 15/12 |
 | 3.50 | D | `/notifications/log` | View | Delivery statuses; email banner shows "restricted/not configured" (D36); no email actually sent | |
 | 3.51 | D | `/settings` | View | Operating settings editable; SA-only control settings read-only | |
 | 3.52 | D | `/settings` | Change idle time-out or MFA flags | Refused or read-only for ADM | |

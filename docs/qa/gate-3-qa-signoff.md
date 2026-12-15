@@ -87,6 +87,7 @@ Status: **all fixed in W3-004 (08/12/2026)** and retested on localhost as the te
 | CT-D-18 | Low | Leave balances: As-at box blank when defaulted; CSV name has the date twice — **fixed W3-005** |
 | CT-D-19 | Medium | Access log: a MyKad reveal entry did not name the employee and could not be found by employee no. — **fixed W3-006** |
 | CT-D-20 | Low | Template preview: sample subject not event-specific — **closed, screen hidden by D40** |
+| CT-D-21 | Low | On-behalf claim whose approver also prepared it (CL-2026-00008) said "Waiting for Sample Employee One or any Admin", but the preparer can never decide it — **fixed 15/12**: now "Any Admin other than {preparer} (who prepared it), or a Super Admin"; ordinary claims unchanged; retested on localhost |
 
 Observations: stale "Claims arrive with W2-005" text; "Approve 1 selected claims"; "End now" on a not-yet-started delegation; save-bands confirmation shown before the statutory refusal; two tabs named "Release 1.1" (accessibility); ADM who applied on behalf is offered "Approve as Admin (override)" — allowed by Albert (D39, 08/12/2026); `/users/new?type=external` loads though the option is disabled; "PH calendar 2027 Not started" despite draft holidays; GL accounts are "TBC-…" placeholders; no email provider configured (33 notifications queued).
 
@@ -128,7 +129,7 @@ Should:
 | ADM SMP-01 | Delivery Lead | 08/12/2026 | 37 | 2 | +2 known (QA-D-02), 2 partial, 12 not run |
 | Cross-role (§5) | Delivery Lead | 08/12/2026 | 2 | 0 | 2 partial, 2 not run |
 | Remaining steps | Delivery Lead | 14/12/2026 | 14 | 1 | 1.6, 1.27, 3.4, 3.7, 3.13, 3.14, 3.18, 3.28, 3.42, 3.54, 3.55, 5.3, 5.5 pass; 3.29 failed (CT-D-15), fixed and passed; 3.37 partial; 3.49 left for Albert |
-| SA | Albert | PENDING | | | Includes checking the MyKad reveal log entry made in step 3.6 |
+| SA | Albert + Delivery Lead | 14–15/12/2026 | | | Section 4 run; 4.2 found CT-D-19 (fixed W3-006); 4.6, 4.7, 4.9 PASS 15/12; removed/dropped steps per D40 |
 
 Click-through verdict (07–08/12): **not yet shippable** — four High defects (CT-D-01, 02, 05, 10).
 **Update 08/12/2026:** all 14 defects fixed in W3-004 and retested as ADM on localhost (v0.2.16 + fixes, production build). **Retest 14/12/2026 (v0.2.17, production build on localhost):** EMP SMP-04 — 0.7 `/notifications` PASS (4 rows), 1.7 `/my/holidays` PASS, Home and My balances agree (AL 9.5 available, SL 14.0), admin URLs still 404; MGR SMP-03 — 2.6 PASS (`/team` and `/team/balances` both AL 3.5 / SL 14.0 for SMP-05; Entitled to date − Taken − Pending = Available), LV-2026-00005 trail "Waiting for Any Admin" (no duplicate), 2.14 PASS (receipt viewer opens the synthetic receipt). Super Admin steps (section 4) and the CT-D-12 Template column remain with Albert.
@@ -140,3 +141,5 @@ Click-through verdict (07–08/12): **not yet shippable** — four High defects 
 - `tests/unit/w3-001-static-access.test.mjs`, `tests/unit/w3-001-static-format.test.mjs` (run by `npm test`)
 - `tests/live/w3-001-anon-api.mjs` (manual: `node --env-file=.env.local tests/live/w3-001-anon-api.mjs`)
 - `supabase/tests/w3_001_catalog_checks.sql` (runner as in the brief)
+
+**Update 15/12/2026 — GATE 3 decision:** Albert approved GATE 3 for Release 1.0 ("gate 3: ok"), on v0.2.20. 3.49 (publish the real privacy notice) skipped by Albert; 3.37 (holiday recount check) deferred until the calendar is published. Open before inviting real users: remove the QA logins and the dummy external admin `qa-external-4-9@example.invalid`; claim CL-2026-00008 (synthetic, SMP-08) waits for an Admin other than its preparer SMP-01, or a Super Admin.

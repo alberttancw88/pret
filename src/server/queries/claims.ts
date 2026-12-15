@@ -302,7 +302,10 @@ export async function claimTrail(tx: Tx, claimId: string): Promise<ApprovalTrail
       app.user_name(t.assignee_user_id) as assignee_name from app.approval_tasks t where t.claim_id = ${claimId}::uuid order by t.created_at`.execute(tx);
   return r.rows.map((x) => ({
     taskId: x.id, subjectType: x.st as TaskSubject, level: x.level, source: x.src as ApproverSource, sourceLabel: APPROVER_SOURCE_LABELS[x.src as ApproverSource],
-    approverName: x.assignee_user_id ? `${x.assignee_name ?? ''} or any Admin` : APPROVER_SOURCE_SHORT[x.src as ApproverSource] === 'Manager / Admin' ? 'Any Admin or Super Admin' : APPROVER_SOURCE_SHORT[x.src as ApproverSource],
+    // The preparer of an on-behalf claim can never decide it (can_act_on_task), so don't name them as the approver.
+    approverName: x.assignee_user_id && x.assignee_user_id === x.subject_prepared_by
+      ? `Any Admin other than ${x.assignee_name ?? 'the preparer'} (who prepared it), or a Super Admin`
+      : x.assignee_user_id ? `${x.assignee_name ?? ''} or any Admin` : APPROVER_SOURCE_SHORT[x.src as ApproverSource] === 'Manager / Admin' ? 'Any Admin or Super Admin' : APPROVER_SOURCE_SHORT[x.src as ApproverSource],
     routingNote: x.routing_note, status: x.stt, decidedByName: x.decided_by_name, actingAs: x.act, comment: x.decision_comment,
     decidedAt: iso(x.decided_at), createdAt: iso(x.created_at)!,
   }));

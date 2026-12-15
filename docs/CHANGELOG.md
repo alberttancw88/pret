@@ -9,6 +9,14 @@ Convention: `PATCH` bumps per commit · `MINOR` bump at each wave/gate milestone
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-15 — GATE 3 approved for Release 1.0; CT-D-21
+### Changed
+- Milestone: Albert approved GATE 3 for Release 1.0 (MINOR bump). 3.49 (publish the privacy notice) skipped;
+  3.37 (holiday recount check) deferred until the calendar is published.
+### Fixed
+- Claims (CT-D-21): when the claim approver also prepared the on-behalf claim, the trail no longer names them as
+  the approver — it reads "Any Admin other than {name} (who prepared it), or a Super Admin".
+
 ## [0.2.20] — 2026-12-15 — W3-006 Release 1.0 simplification (D40) and CT-D-19
 ### Changed
 - **Release 1.0 simplification (D40, W3-006):** 17 non-core screens are hidden — gone from the menu and quick

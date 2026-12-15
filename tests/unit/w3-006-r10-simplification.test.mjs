@@ -77,3 +77,8 @@ test('CT-D-19: access-log entries about an employee carry the employee no. (new 
   const q = read('src/server/queries/audit.ts');
   assert.equal((q.match(/coalesce\(l\.entity_ref, case when l\.entity_type = 'employee' then \(select e\.employee_no/g) ?? []).length, 2);
 });
+
+test('CT-D-21: an on-behalf claim whose approver is also its preparer does not name the preparer as the approver', () => {
+  const q = read('src/server/queries/claims.ts');
+  assert.match(q, /x\.assignee_user_id && x\.assignee_user_id === x\.subject_prepared_by\s*\?\s*`Any Admin other than/);
+});
